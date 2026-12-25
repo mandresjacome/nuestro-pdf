@@ -2,6 +2,8 @@
  * Saca la firma de una foto o un escaneo: quita el papel y conserva la tinta
  * con su color y sus tonos, para que se vea escrita sobre el documento.
  */
+import { adaptInk, type PageLook } from './signature-look';
+
 export interface Pixels {
   data: Uint8ClampedArray;
   width: number;
@@ -285,8 +287,9 @@ export function strokeWidth({ data, width, height }: Pixels): number {
  */
 export function fitSignature(
   image: HTMLImageElement,
-  heightInPoints: number
-): HTMLCanvasElement {
+  heightInPoints: number,
+  look: PageLook
+): { canvas: HTMLCanvasElement; width: number; height: number } {
   const full = canvasOf(image.naturalWidth, image.naturalHeight);
   full.context.drawImage(image, 0, 0);
   const longest = Math.max(1, image.naturalWidth / image.naturalHeight);
@@ -303,9 +306,21 @@ export function fitSignature(
   for (let i = 3; i < pixels.data.length; i += 4) {
     pixels.data[i] = (1 - (1 - pixels.data[i] / 255) ** body) * 255;
   }
-  const { canvas, context } = canvasOf(width, height);
-  context.putImageData(pixels, 0, 0);
-  return canvas;
+  const scale = height / heightInPoints;
+  // Espacio alrededor para que el borde suavizado no quede cortado.
+  const margin = Math.ceil(look.blur * scale * 3);
+  const { canvas, context } = canvasOf(width + margin * 2, height + margin * 2);
+  context.putImageData(pixels, margin, margin);
+  if (look.blur > 0 || look.black > 0) {
+    const roomy = context.getImageData(0, 0, canvas.width, canvas.height);
+    roomy.data.set(adaptInk(roomy, look, scale).data);
+    context.putImageData(roomy, 0, 0);
+  }
+  return {
+    canvas,
+    width: canvas.width / scale,
+    height: canvas.height / scale,
+  };
 }
 
 /** Abre la foto (también las HEIC del iPhone) al tamaño de trabajo. */

@@ -12,6 +12,7 @@ import {
   readPhoto,
   type Pixels,
 } from './signature-image';
+import { PLAIN, readPage, type PageLook } from './signature-look';
 
 const DB_NAME = 'nuestro-pdf-firmas';
 const STORE = 'firmas';
@@ -48,7 +49,17 @@ interface EditorManager {
   }): Promise<void>;
 }
 
+interface ViewerPage {
+  getViewport(options: { scale: number }): { width: number; height: number };
+  render(options: Record<string, unknown>): { promise: Promise<void> };
+}
+
+interface ViewerDocument {
+  getPage(number: number): Promise<ViewerPage>;
+}
+
 interface ViewerApp {
+  pdfDocument: ViewerDocument;
   eventBus: {
     _on(name: string, run: (event: { mode?: number }) => void): void;
     dispatch(name: string, detail: Record<string, unknown>): void;
@@ -98,7 +109,7 @@ const save = (signature: Signature) =>
 
 let signatures: Signature[] = [];
 const thumbnails = new Map<string, string>();
-const stamps = new Map<string, string>();
+const stamps = new Map<string, Stamp>();
 let viewerFrame: HTMLIFrameElement | null = null;
 let strip: HTMLElement;
 let status: HTMLElement;
@@ -123,21 +134,65 @@ function thumbnail(signature: Signature): HTMLImageElement {
   return image;
 }
 
-/** Puntos que ocupa la firma al entrar al documento. */
-function placedSize({ width, height }: Signature) {
-  const fit = Math.min(MAX_WIDTH / width, MAX_HEIGHT / height);
-  return { width: width * fit, height: height * fit };
+/** Imagen lista para el visor y los puntos que ocupa en el documento. */
+interface Stamp {
+  url: string;
+  width: number;
+  height: number;
 }
 
-async function stampUrl(signature: Signature): Promise<string> {
-  const known = stamps.get(signature.id);
+async function stampFor(signature: Signature, look: PageLook): Promise<Stamp> {
+  const key = [
+    signature.id,
+    look.blur.toFixed(2),
+    Math.round(look.black / 8),
+  ].join(' ');
+  const known = stamps.get(key);
   if (known) return known;
   const image = thumbnail(signature);
   await image.decode();
-  const canvas = fitSignature(image, placedSize(signature).height);
+  const fit = Math.min(
+    MAX_WIDTH / signature.width,
+    MAX_HEIGHT / signature.height
+  );
+  const { canvas, width, height } = fitSignature(
+    image,
+    signature.height * fit,
+    look
+  );
   const url = URL.createObjectURL(await toBlob(canvas));
-  stamps.set(signature.id, url);
-  return url;
+  const stamp = { url, width, height };
+  stamps.set(key, stamp);
+  return stamp;
+}
+
+const looks = new WeakMap<object, Map<number, PageLook>>();
+
+/** Cómo es la hoja que se está viendo: escaneada o digital, nítida o borrosa. */
+async function lookAt(
+  document: ViewerDocument,
+  index: number,
+  canvas: HTMLCanvasElement
+): Promise<PageLook> {
+  const known = looks.get(document) ?? new Map<number, PageLook>();
+  looks.set(document, known);
+  const seen = known.get(index);
+  if (seen) return seen;
+  const page = await document.getPage(index + 1);
+  const { width, height } = page.getViewport({ scale: 1 });
+  const scale = Math.min(3, Math.sqrt(4_500_000 / (width * height)));
+  const viewport = page.getViewport({ scale });
+  canvas.width = Math.round(viewport.width);
+  canvas.height = Math.round(viewport.height);
+  const canvasContext = canvas.getContext('2d', { willReadFrequently: true });
+  if (!canvasContext) return PLAIN;
+  await page.render({ canvas, canvasContext, viewport }).promise;
+  const look = readPage(
+    canvasContext.getImageData(0, 0, canvas.width, canvas.height),
+    scale
+  );
+  known.set(index, look);
+  return look;
 }
 
 const wait = (ms: number) =>
@@ -212,9 +267,18 @@ function editorRect(
 /** Pone la firma en el centro de lo que se está viendo de la página. */
 async function place(signature: Signature): Promise<void> {
   const { app, manager } = await editorReady(viewerFrame);
-  const url = await stampUrl(signature);
-  await editingImages({ app, manager });
   const doc = app.pdfViewer.container.ownerDocument;
+  // Si la hoja tarda o no se puede medir, la firma entra sin adaptar.
+  const look = await Promise.race([
+    lookAt(
+      app.pdfDocument,
+      manager.currentPageIndex,
+      doc.createElement('canvas')
+    ).catch(() => PLAIN),
+    wait(6000).then(() => PLAIN),
+  ]);
+  const size = await stampFor(signature, look);
+  await editingImages({ app, manager });
   doc.getElementById('editorStampParamsToolbar')?.classList.add('hidden');
 
   const page = app.pdfViewer.getPageView(manager.currentPageIndex);
@@ -222,7 +286,6 @@ async function place(signature: Signature): Promise<void> {
   const { viewport } = page;
   const sheet = page.div.getBoundingClientRect();
   const view = app.pdfViewer.container.getBoundingClientRect();
-  const size = placedSize(signature);
   const width = size.width * viewport.scale;
   const height = size.height * viewport.scale;
   const middle = (from: number, to: number, origin: number, limit: number) =>
@@ -244,7 +307,7 @@ async function place(signature: Signature): Promise<void> {
   const data = JSON.stringify([
     {
       annotationType: STAMP,
-      bitmapUrl: url,
+      bitmapUrl: size.url,
       isSvg: false,
       pageIndex: manager.currentPageIndex,
       rect: editorRect(
