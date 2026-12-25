@@ -16,10 +16,10 @@ No se incluyen las automatizaciones de GitHub de BentoPDF (`.github/workflows`),
 ## Traer mejoras de BentoPDF
 `git remote add upstream https://github.com/alam00000/bentopdf`, luego `git fetch upstream` y `git merge upstream/main`. Después se corren `npx vitest run` y `npm run build:personal`.
 
-## Publicar en Cloudflare Pages
-- Comando de compilación: `npm run build:personal`
-- Carpeta de salida: `dist`
-- Variable de entorno: `NODE_VERSION` = `22`
+## Publicar en Cloudflare
+- **Workers (el formulario actual):** Build command `npm run build:personal` y Deploy command `npx wrangler deploy`. La carpeta y las rutas están en `wrangler.jsonc`.
+- **Pages:** el mismo Build command y carpeta de salida `dist`.
+- La versión de Node sale de `.nvmrc`.
 
 ## Probar en el computador
 `npm ci` y luego `npm run build:personal && npx vite preview`
