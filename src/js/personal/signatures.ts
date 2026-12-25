@@ -35,6 +35,8 @@ interface Viewport {
 
 interface EditorManager {
   currentPageIndex: number;
+  /** Capa editable de la página; no existe hasta que la página se dibuja. */
+  currentLayer?: object;
   paste(event: {
     preventDefault(): void;
     clipboardData: { items: []; getData(type: string): string };
@@ -43,17 +45,22 @@ interface EditorManager {
 
 interface ViewerApp {
   eventBus: {
-    _on(
-      name: string,
-      run: (event: { uiManager?: EditorManager }) => void
-    ): void;
+    _on(name: string, run: (event: { mode?: number }) => void): void;
     dispatch(name: string, detail: Record<string, unknown>): void;
   };
   pdfViewer: {
+    _layerProperties: { annotationEditorUIManager?: EditorManager };
     annotationEditorMode: number;
     container: HTMLElement;
-    getPageView(index: number): { div: HTMLElement; viewport: Viewport };
+    getPageView(
+      index: number
+    ): { div: HTMLElement; viewport: Viewport } | undefined;
   };
+}
+
+interface Editor {
+  app: ViewerApp;
+  manager: EditorManager;
 }
 
 function withStore<T>(
@@ -87,8 +94,7 @@ const save = (signature: Signature) =>
 let signatures: Signature[] = [];
 const thumbnails = new Map<string, string>();
 const stamps = new Map<string, string>();
-let app: ViewerApp | null = null;
-let manager: EditorManager | null = null;
+let viewerFrame: HTMLIFrameElement | null = null;
 let strip: HTMLElement;
 let status: HTMLElement;
 
@@ -138,22 +144,55 @@ async function stampUrl(signature: Signature): Promise<string> {
   return url;
 }
 
-function editingImages(viewer: ViewerApp): Promise<void> {
-  if (viewer.pdfViewer.annotationEditorMode === STAMP) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(
-      () => reject(new Error('El visor no respondió')),
-      8000
-    );
-    viewer.eventBus._on('annotationeditormodechanged', () => {
-      window.clearTimeout(timer);
-      resolve();
-    });
-    viewer.eventBus.dispatch('switchannotationeditormode', {
-      source: window,
-      mode: STAMP,
-    });
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+/**
+ * Espera al editor del visor. Se le pregunta directamente: el aviso
+ * «annotationeditoruimanager» a veces sale antes de que podamos escucharlo.
+ */
+async function editorReady(frame: HTMLIFrameElement | null): Promise<Editor> {
+  for (let tries = 0; frame?.isConnected && tries < 200; tries += 1) {
+    const app = (
+      frame.contentWindow as
+        | (Window & { PDFViewerApplication?: Partial<ViewerApp> })
+        | null
+    )?.PDFViewerApplication;
+    if (app?.eventBus && app.pdfViewer) {
+      const manager = app.pdfViewer._layerProperties.annotationEditorUIManager;
+      if (manager && app.pdfViewer.getPageView(manager.currentPageIndex)) {
+        return { app: app as ViewerApp, manager };
+      }
+    }
+    await wait(100);
+  }
+  throw new Error('El visor todavía está abriendo');
+}
+
+/** Deja el visor en modo imagen; insiste si al abrir se le cruza otro modo. */
+async function editingImages({ app, manager }: Editor) {
+  const { eventBus, pdfViewer } = app;
+  let ready = pdfViewer.annotationEditorMode === STAMP;
+  if (ready && manager.currentLayer) return;
+  eventBus._on('annotationeditormodechanged', ({ mode }) => {
+    ready = mode === STAMP;
   });
+  for (
+    let tries = 0;
+    tries < 100 && !(ready && manager.currentLayer);
+    tries += 1
+  ) {
+    if (pdfViewer.annotationEditorMode !== STAMP) {
+      eventBus.dispatch('switchannotationeditormode', {
+        source: window,
+        mode: STAMP,
+      });
+    }
+    await wait(100);
+  }
+  if (!ready || !manager.currentLayer) {
+    throw new Error('El visor no respondió');
+  }
 }
 
 type Rect = [number, number, number, number];
@@ -176,13 +215,14 @@ function editorRect(
 
 /** Pone la firma en el centro de lo que se está viendo de la página. */
 async function place(signature: Signature): Promise<void> {
-  if (!app || !manager) throw new Error('El visor todavía está abriendo');
+  const { app, manager } = await editorReady(viewerFrame);
   const url = await stampUrl(signature);
-  await editingImages(app);
+  await editingImages({ app, manager });
   const doc = app.pdfViewer.container.ownerDocument;
   doc.getElementById('editorStampParamsToolbar')?.classList.add('hidden');
 
   const page = app.pdfViewer.getPageView(manager.currentPageIndex);
+  if (!page) throw new Error('La página todavía no está lista');
   const { viewport } = page;
   const sheet = page.div.getBoundingClientRect();
   const view = app.pdfViewer.container.getBoundingClientRect();
@@ -228,10 +268,14 @@ async function place(signature: Signature): Promise<void> {
       rotation: viewport.rotation,
     },
   ]);
+  const placed = () => doc.querySelectorAll('.stampEditor').length;
+  const before = placed();
   await manager.paste({
     preventDefault: () => undefined,
     clipboardData: { items: [], getData: () => data },
   });
+  // El visor no avisa si falla: sin esto se creería firmado sin estarlo.
+  if (placed() <= before) throw new Error('El visor no agregó la firma');
   doc.defaultView?.focus();
 }
 
@@ -523,27 +567,26 @@ function manage(): void {
   box.showModal();
 }
 
-/** Toma el control del visor apenas termina de cargar. */
+/** Prepara el visor apenas abre el documento. */
 export function connectSignatures(frame: HTMLIFrameElement): void {
-  app = null;
-  manager = null;
-  frame.addEventListener('load', () => {
-    const viewer = (
-      frame.contentWindow as
-        | (Window & { PDFViewerApplication?: ViewerApp })
-        | null
-    )?.PDFViewerApplication;
-    if (!viewer?.eventBus) return;
-    app = viewer;
-    viewer.eventBus._on('annotationeditoruimanager', ({ uiManager }) => {
-      manager = uiManager ?? null;
-    });
-    // Las fotos se suben por «Mis firmas»: esta pestaña las calca de negro.
-    const style = element('style');
-    style.textContent =
-      '#addSignatureImageButton { display: none !important; }';
-    frame.contentDocument?.head.append(style);
-  });
+  viewerFrame = frame;
+  editorReady(frame)
+    .then(() => {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      // Las fotos se suben por «Mis firmas»: esta pestaña las calca de negro.
+      const style = doc.createElement('style');
+      style.textContent =
+        '#addSignatureImageButton { display: none !important; }';
+      doc.head.append(style);
+      // BentoPDF muestra estos botones con el mismo aviso que se puede perder.
+      doc.getElementById('editorModeButtons')?.classList.remove('hidden');
+      for (const name of ['editorSignature', 'editorStamp']) {
+        doc.getElementById(name)?.removeAttribute('hidden');
+        doc.getElementById(`${name}Button`)?.removeAttribute('disabled');
+      }
+    })
+    .catch((error: unknown) => console.warn('Visor de firmas:', error));
 }
 
 /** Barra «Mis firmas», justo encima del visor. */
