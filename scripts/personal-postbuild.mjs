@@ -65,6 +65,19 @@ for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 fs.rmSync(path.join(DIST, 'sitemap.xml'), { force: true });
 
+// Avisos que salen en pantalla («hay una nueva versión de…»). Las claves se
+// dejan igual porque son las que busca el código.
+for (const lang of fs.readdirSync(locales)) {
+  const file = path.join(locales, lang, 'ui.json');
+  if (!fs.existsSync(file)) continue;
+  const texts = JSON.parse(fs.readFileSync(file, 'utf8'), (_, value) =>
+    typeof value === 'string'
+      ? value.replaceAll('BentoPDF', config.name)
+      : value
+  );
+  fs.writeFileSync(file, JSON.stringify(texts));
+}
+
 // 3. Instalable en el computador y en el celular.
 const manifestPath = path.join(DIST, 'site.webmanifest');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -79,6 +92,15 @@ Object.assign(manifest, {
   orientation: 'any',
 });
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+// Los visores de firma y sellos no traen es-CO ni es-419 y caían en inglés.
+for (const viewer of ['pdfjs-viewer', 'pdfjs-annotation-viewer/web']) {
+  const file = path.join(DIST, viewer, 'locale/locale.json');
+  const paths = JSON.parse(fs.readFileSync(file, 'utf8'));
+  paths.es ??= paths['es-mx'];
+  if (!paths.es) throw new Error(`${file} cambió: falta es-mx`);
+  fs.writeFileSync(file, JSON.stringify(paths));
+}
 
 // 4. Motores de PDF y de lectura de escaneados, desde los paquetes oficiales.
 const copy = (from, to, filter) =>
@@ -128,7 +150,10 @@ const office = fs.readFileSync(officePath, 'utf8');
 if (!office.includes('pthreadPoolSize=4;')) {
   throw new Error('soffice.js cambió: revisa el número de hilos');
 }
-fs.writeFileSync(officePath, office.replace('pthreadPoolSize=4;', 'pthreadPoolSize=8;'));
+fs.writeFileSync(
+  officePath,
+  office.replace('pthreadPoolSize=4;', 'pthreadPoolSize=8;')
+);
 
 // 5. Archivos de más de 25 MiB, en partes.
 for (const file of walk(DIST)) {

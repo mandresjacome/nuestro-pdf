@@ -12,6 +12,7 @@ const env = {
   VITE_BRAND_NAME: config.name,
   VITE_BRAND_LOGO: 'images/nuestro-pdf.svg',
   VITE_SOURCE_URL: config.sourceUrl,
+  VITE_FOOTER_TEXT: config.footer,
   // Motores incluidos en la app: no se descargan de otros servidores.
   VITE_WASM_PYMUPDF_URL: '/motores/pymupdf/',
   VITE_WASM_GS_URL: '/motores/ghostscript/',
@@ -22,6 +23,16 @@ const env = {
   VITE_TESSERACT_AVAILABLE_LANGUAGES: 'spa,eng',
   VITE_OCR_FONT_BASE_URL: '/motores/ocr/letras',
 };
+
+// `npm run dev:personal` abre la misma versión con recarga al guardar.
+if (process.argv.includes('--dev')) {
+  const { status } = spawnSync('npx vite', {
+    shell: true,
+    stdio: 'inherit',
+    env,
+  });
+  process.exit(status ?? 1);
+}
 
 const steps = [
   'node scripts/generate-blog.mjs',

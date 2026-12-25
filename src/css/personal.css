@@ -1,20 +1,470 @@
-/* Aspecto propio. Los nombres «indigo» son los que usa BentoPDF. */
-:root {
-  --color-indigo-300: #8fe3d3;
-  --color-indigo-400: #5fcfbb;
-  --color-indigo-500: #17877a;
-  --color-indigo-600: #0f766e;
-  --color-indigo-700: #0b5f59;
+/* Aspecto propio. Los colores fijos de BentoPDF llegan aquí convertidos en
+   variables --np-* (ver scripts/vite-personal.mjs). */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --np-bg: #f5f5f5;
+  --np-surface: #ffffff;
+  --np-raised: #eaeaea;
+  --np-line: #d5d5d5;
+  --np-ink: #1f1f1f;
+  --np-ink-2: #464646;
+  --np-ink-3: #656565;
+  --np-accent: #0265dc;
+  --np-accent-hover: #0054b6;
+  --np-accent-text: #0265dc;
+  --np-accent-soft: #e5f0fe;
+  --np-tint: 0 0 0;
+  --np-stage: #e4e4e4;
+  --np-blue: #0265dc;
+  --np-green: #0a7a4b;
+  --np-pink: #c5247d;
+  --np-purple: #7a42bf;
+  --np-red: #d31510;
+  --np-yellow: #a85a00;
 }
-body.lp {
-  --lp-accent: #0f766e;
-  --lp-accent-hover: #0b5f59;
-  --lp-accent-2: #5fcfbb;
-  --lp-accent-3: #8fe3d3;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --np-bg: #1d1d1d;
+  --np-surface: #292929;
+  --np-raised: #363636;
+  --np-line: #4a4a4a;
+  --np-ink: #f5f5f5;
+  --np-ink-2: #d1d1d1;
+  --np-ink-3: #a6a6a6;
+  --np-accent: #1473e6;
+  --np-accent-hover: #0d66d0;
+  --np-accent-text: #78b5ff;
+  --np-accent-soft: #1f3a5c;
+  --np-tint: 255 255 255;
+  --np-stage: #141414;
+  --np-blue: #78b5ff;
+  --np-green: #4fcf97;
+  --np-pink: #ff8fc7;
+  --np-purple: #c39bff;
+  --np-red: #ff8a80;
+  --np-yellow: #f2c14b;
+}
+
+/* Paleta de Tailwind que usan las pantallas de BentoPDF. */
+:root {
+  --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --color-gray-900: var(--np-bg);
+  --color-gray-800: var(--np-surface);
+  --color-gray-700: var(--np-raised);
+  --color-gray-600: var(--np-line);
+  --color-gray-500: var(--np-ink-3);
+  --color-gray-400: var(--np-ink-3);
+  --color-gray-300: var(--np-ink-2);
+  --color-indigo-300: var(--np-accent-text);
+  --color-indigo-400: var(--np-accent-text);
+  --color-indigo-500: var(--np-accent);
+  --color-indigo-600: var(--np-accent);
+  --color-indigo-700: var(--np-accent-hover);
+  --np-top: 56px;
+  --np-rail: 268px;
+}
+:root[data-panel='closed'] {
+  --np-rail: 0px;
+}
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  background-color: var(--np-bg);
+  color: var(--np-ink-2);
+}
+html body.lp {
+  --lp-display: var(--font-sans);
+  --lp-accent: var(--np-accent);
+  --lp-accent-hover: var(--np-accent-hover);
+  --lp-accent-2: var(--np-accent-text);
+  --lp-accent-3: var(--np-accent-text);
+}
+
+/* Estas clases también se usan sobre papel blanco: ahí siguen oscuras. */
+.text-gray-900,
+.text-gray-800,
+.text-gray-700,
+.text-gray-600 {
+  color: #333;
+}
+.border-gray-300,
+.border-gray-200 {
+  border-color: #d5d5d5;
+}
+
+/* Texto que BentoPDF pone en blanco: en claro pasa a oscuro... */
+:root[data-theme='light'] .text-white {
+  color: var(--np-ink);
+}
+:root[data-theme='light'] :is(.text-gray-100, .text-gray-200) {
+  color: #2c2c2c;
+}
+:root[data-theme='light'] :is(.hover\:text-white, .hover\:text-gray-200):hover {
+  color: var(--np-ink);
+}
+/* ...menos sobre botones de color, donde siempre es blanco. */
+:root[data-theme]
+  :is(
+    .bg-indigo-500,
+    .bg-indigo-600,
+    .bg-indigo-700,
+    .bg-red-500,
+    .bg-red-600,
+    .bg-red-700,
+    .bg-green-500,
+    .bg-green-600,
+    .bg-green-700,
+    .bg-blue-500,
+    .bg-blue-600,
+    .bg-orange-600,
+    .bg-yellow-600,
+    .bg-gray-500,
+    .btn-gradient
+  ),
+:root[data-theme]
+  :is(
+    .bg-indigo-500,
+    .bg-indigo-600,
+    .bg-indigo-700,
+    .bg-red-500,
+    .bg-red-600,
+    .bg-red-700,
+    .bg-green-600,
+    .bg-green-700,
+    .bg-blue-500,
+    .bg-blue-600,
+    .bg-orange-600,
+    .btn-gradient,
+    [class*='has-[:checked]:bg-indigo-600']:has(:checked)
+  )
+  :is(
+    .text-white,
+    .text-gray-200,
+    .text-gray-300,
+    .text-gray-400,
+    .text-indigo-200
+  ),
+:root[data-theme='light']
+  :is(
+    .hover\:bg-indigo-500,
+    .hover\:bg-indigo-600,
+    .hover\:bg-indigo-700,
+    .hover\:bg-red-600,
+    .hover\:bg-red-700,
+    .hover\:bg-blue-600
+  ):hover {
+  color: #fff;
+}
+:root {
+  --color-green-600: #087f43;
+  --color-blue-500: #0265dc;
+  --color-red-500: #d31510;
+  --color-orange-600: #b84a00;
+}
+.bg-gray-500 {
+  background-color: #6b6b6b;
+}
+.bg-gray-500:hover {
+  background-color: #5a5a5a;
+}
+.bg-white :is(.text-gray-400, .text-gray-500) {
+  color: #656565;
+}
+
+/* Avisos y etiquetas en modo claro */
+:root[data-theme='light'] {
+  --color-red-200: #a30000;
+  --color-red-300: #b40000;
+  --color-red-400: #c9110c;
+  --color-green-200: #07633c;
+  --color-green-300: #07633c;
+  --color-green-400: #0a7a4b;
+  --color-yellow-200: #7a4100;
+  --color-yellow-300: #7a4100;
+  --color-yellow-400: #8f4c00;
+  --color-amber-200: #7a4100;
+  --color-amber-300: #7a4100;
+  --color-amber-400: #8f4c00;
+  --color-blue-200: #0a4a94;
+  --color-blue-300: #0054b6;
+  --color-blue-400: #0054b6;
+  --color-rose-300: #b8123c;
+  --color-violet-300: #6a35b0;
+  --color-purple-300: #6a35b0;
+  --color-teal-300: #0a6b62;
+  --color-emerald-300: #07633c;
+}
+:root[data-theme='light'] [class*='bg-blue-900'] {
+  background-color: #e0edff;
+}
+:root[data-theme='light'] [class*='bg-green-900'] {
+  background-color: #dcf4e7;
+}
+:root[data-theme='light'] [class*='bg-red-900'] {
+  background-color: #fde3e2;
+}
+:root[data-theme='light']
+  :is([class*='bg-yellow-900'], [class*='bg-amber-900']) {
+  background-color: #fdf0cf;
+}
+
+/* Barra superior */
+.np-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--np-top);
+  margin-left: calc(-1 * var(--np-rail));
+  padding: 0 12px;
+  border-bottom: 1px solid var(--np-line);
+  background: var(--np-surface);
+  color: var(--np-ink);
+}
+.np-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.np-tab {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 14px;
+  border-bottom: 3px solid transparent;
+  border-top: 3px solid transparent;
+  color: var(--np-ink-2);
+  font-weight: 600;
+}
+.np-tab:hover {
+  color: var(--np-ink);
+}
+.np-tab[aria-current] {
+  border-bottom-color: var(--np-ink);
+  color: var(--np-ink);
+}
+#np-theme {
+  margin-left: auto;
+}
+:root[data-theme='dark'] #np-theme .ph-moon,
+:root[data-theme='light'] #np-theme .ph-sun {
+  display: none;
+}
+.np-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: var(--np-ink-2);
+  font-size: 21px;
+  cursor: pointer;
+}
+.np-icon-btn:hover {
+  background: var(--np-raised);
+  color: var(--np-ink);
+}
+.np-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 20px;
+  background: var(--np-accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.np-btn:hover {
+  background: var(--np-accent-hover);
+}
+:is(.np-top, .np-panel, .np-foot, #np-home, #np-next, .np-dialog)
+  :is(a, button, .np-stage):focus-visible,
+.np-stage:focus-visible {
+  outline: 2px solid var(--np-accent-text);
+  outline-offset: -2px;
+}
+
+/* Panel de herramientas */
+.np-panel {
+  position: fixed;
+  z-index: 25;
+  top: var(--np-top);
+  bottom: 0;
+  left: 0;
+  width: 268px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--np-line);
+  background: var(--np-surface);
+  color: var(--np-ink);
+}
+.np-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 10px 6px 20px;
+}
+.np-panel-head h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.np-panel-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 8px 8px;
+  border-bottom: 1px solid var(--np-line);
+}
+.np-group + .np-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--np-raised);
+}
+.np-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--np-ink-3);
+  cursor: pointer;
+}
+.np-group > summary::-webkit-details-marker {
+  display: none;
+}
+.np-group > summary:hover {
+  color: var(--np-ink);
+}
+.np-group > summary:focus-visible {
+  outline: 2px solid var(--np-accent-text);
+  outline-offset: -2px;
+}
+.np-group:not([open]) > summary .ph {
+  transform: rotate(-90deg);
+}
+.np-tool {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.np-tool:hover {
+  background: var(--np-raised);
+}
+.np-tool .ph {
+  flex: none;
+  font-size: 22px;
+  color: var(--np-tool, var(--np-ink-2));
+}
+.np-tool[aria-current] {
+  background: var(--np-accent-soft);
+  font-weight: 700;
+}
+.np-tool-more {
+  flex: none;
+  margin: 0 8px;
+  margin-block: 8px max(8px, env(safe-area-inset-bottom));
+  font-weight: 600;
+}
+.is-blue {
+  --np-tool: var(--np-blue);
+}
+.is-green {
+  --np-tool: var(--np-green);
+}
+.is-pink {
+  --np-tool: var(--np-pink);
+}
+.is-purple {
+  --np-tool: var(--np-purple);
+}
+.is-red {
+  --np-tool: var(--np-red);
+}
+.is-yellow {
+  --np-tool: var(--np-yellow);
+}
+.np-scrim {
+  display: none;
+}
+@media (min-width: 1024px) {
+  body:has(> .np-top) {
+    padding-left: var(--np-rail);
+  }
+  :root[data-panel='closed'] .np-panel {
+    display: none;
+  }
+}
+@media (max-width: 1023px) {
+  .np-top {
+    margin-left: 0;
+  }
+  .np-panel {
+    z-index: 46;
+    top: 0;
+    width: min(320px, 86vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.18s ease-out,
+      visibility 0.18s;
+  }
+  :root[data-drawer='open'] .np-panel {
+    visibility: visible;
+    transform: none;
+  }
+  :root[data-drawer='open'] .np-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgb(0 0 0 / 0.5);
+  }
+  .np-tool {
+    min-height: 46px;
+  }
+}
+
+/* Portada */
+.np-app {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 40px) 0;
+}
+#tools-header {
+  margin-bottom: 20px;
+}
+#tools-header h1 {
+  font-size: clamp(25px, 3vw, 31px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--np-ink);
+}
+#tools-header p {
+  margin-top: 4px;
+  color: var(--np-ink-3);
 }
 #np-home {
-  max-width: 1040px;
-  margin: 0 auto 56px;
+  margin-bottom: 44px;
 }
 .np-drop {
   position: relative;
@@ -22,31 +472,33 @@ body.lp {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 210px;
-  padding: 28px 20px;
+  gap: 4px;
+  min-height: 220px;
+  padding: 24px 20px;
   text-align: center;
-  border: 2px dashed #5a5a5a;
-  border-radius: 18px;
-  background: #2a2a2a;
-  color: #b4b4b0;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+  border: 2px dashed var(--np-line);
+  border-radius: 14px;
+  background: var(--np-surface);
+  color: var(--np-ink-3);
 }
 .np-drop:hover,
 .np-drop.is-over,
 .np-drop:focus-within {
-  border-color: #5fcfbb;
-  background: #2b3331;
+  border-color: var(--np-accent-text);
+}
+.np-drop.is-over {
+  background: var(--np-accent-soft);
 }
 .np-drop > .ph {
-  font-size: 44px;
-  color: #8fe3d3;
+  font-size: 46px;
+  color: var(--np-red);
 }
 .np-drop > strong {
-  font-size: 21px;
-  color: #fff;
+  font-size: 20px;
+  color: var(--np-ink);
+}
+.np-drop > .np-btn {
+  margin-top: 12px;
 }
 .np-input {
   position: absolute;
@@ -58,7 +510,7 @@ body.lp {
 }
 .np-drop.has-files {
   min-height: 0;
-  padding: 18px;
+  padding: 16px;
   border-style: solid;
 }
 .np-files {
@@ -71,15 +523,14 @@ body.lp {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 8px 10px 14px;
-  border-radius: 10px;
-  background: #383838;
-  color: #fff;
+  padding: 8px 8px 8px 14px;
+  border-radius: 8px;
+  background: var(--np-raised);
+  color: var(--np-ink);
   text-align: left;
 }
 .np-files .ph {
   font-size: 22px;
-  color: #8fe3d3;
 }
 .np-name {
   flex: 1;
@@ -90,7 +541,7 @@ body.lp {
 }
 .np-size {
   font-size: 14px;
-  color: #b4b4b0;
+  color: var(--np-ink-3);
   white-space: nowrap;
 }
 .np-remove {
@@ -102,75 +553,71 @@ body.lp {
   cursor: pointer;
 }
 .np-remove:hover {
-  background: #4a4a4a;
+  background: var(--np-line);
 }
 .np-more {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 8px;
-  color: #8fe3d3;
+  color: var(--np-accent-text);
   font-weight: 600;
 }
 .np-notice {
-  margin: 22px 0 0;
-  text-align: center;
+  margin-top: 18px;
   font-size: 18px;
   font-weight: 600;
-  color: #fff;
+  color: var(--np-ink);
 }
-.np-notice[hidden] {
-  display: none;
+.np-heading {
+  margin-top: 32px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--np-ink);
 }
 .np-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
-  margin-top: 22px;
+  margin-top: 14px;
 }
 .np-action {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
-  min-height: 76px;
-  padding: 14px 16px;
-  border: 1px solid #444;
-  border-radius: 14px;
-  background: #2a2a2a;
+  padding: 16px;
+  border: 1px solid var(--np-line);
+  border-radius: 10px;
+  background: var(--np-surface);
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
 }
 .np-action:hover {
-  background: #333;
-  border-color: #5fcfbb;
+  border-color: var(--np-accent-text);
 }
 .np-action > .ph {
   flex: none;
-  font-size: 30px;
-  color: #8fe3d3;
+  font-size: 28px;
+  color: var(--np-tool);
 }
 .np-action strong {
   display: block;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 16.5px;
+  font-weight: 700;
   line-height: 1.25;
-  color: #fff;
+  color: var(--np-ink);
 }
 .np-action small {
   display: block;
   margin-top: 3px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.35;
-  color: #b4b4b0;
+  color: var(--np-ink-3);
 }
-.np-action:focus-visible,
-.np-remove:focus-visible,
-#np-next button:focus-visible {
-  outline: 2px solid #8fe3d3;
-  outline-offset: 2px;
+@media (min-width: 1024px) {
+  :root[data-panel='open'] .np-actions.is-featured .np-extra {
+    display: none;
+  }
 }
 @media (max-width: 560px) {
   .np-actions {
@@ -179,32 +626,314 @@ body.lp {
   }
   .np-action {
     flex-direction: column;
-    align-items: flex-start;
     gap: 8px;
     padding: 14px;
   }
   .np-drop {
-    min-height: 170px;
+    min-height: 190px;
   }
 }
+
+/* Documento abierto */
+body.np-reading .np-app {
+  max-width: none;
+  padding: 0 !important; /* main.ts pone un relleno en línea */
+}
+body.np-reading :is(#tools-header, .np-drop, .np-notice, .np-heading) {
+  display: none;
+}
+body.np-reading #grid-view {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 3vw, 40px);
+}
+.np-doc {
+  display: none;
+}
+body.np-reading .np-doc {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--np-top));
+}
+.np-doc-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 8px 4px 18px;
+  border-bottom: 1px solid var(--np-line);
+  background: var(--np-surface);
+}
+.np-doc-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--np-ink);
+}
+.np-doc-page {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.np-doc-zoom {
+  display: flex;
+}
+.np-doc-zoom[hidden] {
+  display: none;
+}
+.np-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: var(--np-stage);
+}
+.np-sheet {
+  margin: 0 auto 14px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.np-sheet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.np-stage-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 18vh auto 0;
+  text-align: center;
+  color: var(--np-ink-2);
+}
+.np-stage-status .ph {
+  font-size: 40px;
+}
+@media (min-width: 1024px) {
+  :root[data-panel='open'] body.np-reading .np-actions {
+    display: none;
+  }
+}
+body.np-reading .np-actions {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  overflow-x: auto;
+  border-top: 1px solid var(--np-line);
+  background: var(--np-surface);
+}
+body.np-reading .np-action {
+  flex: 0 0 92px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+body.np-reading .np-action strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+body.np-reading .np-action small {
+  display: none;
+}
+@media (max-width: 1023px) {
+  body.np-reading .np-doc {
+    height: calc(100dvh - var(--np-top) - 92px);
+  }
+}
+:root[data-panel='closed'] body.np-reading .np-doc {
+  height: calc(100dvh - var(--np-top) - 92px);
+}
+body.np-reading #np-home {
+  margin-bottom: 32px;
+}
+@media (max-width: 560px) {
+  .np-doc-bar {
+    gap: 4px;
+    padding-left: 14px;
+  }
+  .np-doc-bar .np-size {
+    display: none;
+  }
+  .np-stage {
+    padding: 8px;
+  }
+}
+
+/* Lista completa de herramientas */
+#grid-view {
+  scroll-margin-top: calc(var(--np-top) + 16px);
+}
+body.lp .category-header {
+  margin: 0;
+  font-size: 17px;
+}
+body.lp .category-group,
+body.lp .category-group.collapsed {
+  margin-top: 0;
+}
+body.lp .category-group:not(.collapsed) .category-header {
+  margin-bottom: 14px;
+}
+#tool-grid {
+  row-gap: 8px !important;
+}
+#grid-view #search-bar {
+  background: var(--np-surface);
+}
+body.lp #tool-grid,
+body.lp #tool-grid > .category-group {
+  --tile-fg: var(--np-blue);
+}
+body.lp #tool-grid > .is-cat-edit-annotate {
+  --tile-fg: var(--np-yellow);
+}
+body.lp #tool-grid > .is-cat-convert-to-pdf,
+body.lp #tool-grid > .is-cat-secure-pdf {
+  --tile-fg: var(--np-red);
+}
+body.lp #tool-grid > .is-cat-convert-from-pdf {
+  --tile-fg: var(--np-purple);
+}
+body.lp #tool-grid > .is-cat-organize-manage,
+body.lp #tool-grid > .is-cat-optimize-repair {
+  --tile-fg: var(--np-green);
+}
+body.lp #tool-grid:not(.compact-mode) .tool-card {
+  min-height: 150px;
+  padding: 18px;
+}
+body.lp #tool-grid:not(.compact-mode) .tool-card h3 {
+  margin-top: 12px;
+}
+
+/* Pantallas de cada herramienta */
+#uploader {
+  padding-top: 24px;
+}
+/* Con el archivo ya cargado, la zona para subir se encoge. */
+:has(> #file-display-area:not(:empty)) > #drop-zone {
+  height: 84px;
+}
+:has(> #file-display-area:not(:empty)) > #drop-zone :is(.ph, p + p) {
+  display: none;
+}
+:has(> #file-display-area:not(:empty)) > #drop-zone > div {
+  padding: 0;
+}
+:has(> #file-display-area:not(:empty)) > #drop-zone p {
+  margin: 0;
+}
+#text-editor-app {
+  --ecaccent: var(--np-accent);
+  top: var(--np-top);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+@media (min-width: 1024px) {
+  #text-editor-app {
+    left: var(--np-rail);
+  }
+}
+
+/* Pie de página */
+.np-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 56px;
+  padding: 18px clamp(16px, 3vw, 40px) max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--np-line);
+  background: var(--np-surface);
+}
+.np-foot-message {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--np-ink);
+}
+.np-foot-side {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 14.5px;
+}
+#np-license-open {
+  min-height: 40px;
+  color: var(--np-ink-3);
+  cursor: pointer;
+}
+#np-license-open:hover {
+  text-decoration: underline;
+}
+.np-dialog {
+  width: min(460px, calc(100% - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--np-line);
+  border-radius: 14px;
+  background: var(--np-surface);
+  color: var(--np-ink-2);
+}
+.np-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.np-dialog h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--np-ink);
+}
+.np-dialog p {
+  margin: 12px 0;
+}
+.np-dialog a {
+  display: inline !important; /* main.ts esconde el enlace a BentoPDF */
+  color: var(--np-accent-text);
+  text-decoration: underline;
+}
+.np-dialog-version {
+  font-size: 14.5px;
+  color: var(--np-ink-3);
+}
+
+/* Aviso después de descargar */
 #np-next {
   position: fixed;
   z-index: 60;
-  left: 50%;
-  bottom: 20px;
+  left: calc(50% + var(--np-rail) / 2);
+  bottom: max(20px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(760px, calc(100% - 24px));
+  width: min(760px, calc(100% - var(--np-rail) - 24px));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
   padding: 14px 52px 14px 18px;
-  border: 1px solid #5fcfbb;
-  border-radius: 14px;
-  background: #1f2b29;
-  color: #fff;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
-  font-size: 15px;
+  border: 1px solid var(--np-line);
+  border-radius: 12px;
+  background: var(--np-surface);
+  color: var(--np-ink);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+}
+@media (max-width: 1023px) {
+  #np-next {
+    left: 50%;
+    width: calc(100% - 24px);
+  }
 }
 #np-next p {
   flex: 1 1 240px;
@@ -218,15 +947,15 @@ body.lp {
 }
 #np-next button {
   min-height: 40px;
-  padding: 0 14px;
-  border-radius: 9px;
-  background: #0f766e;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--np-accent);
   color: #fff;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 #np-next button:hover {
-  background: #0b5f59;
+  background: var(--np-accent-hover);
 }
 #np-next .np-close {
   position: absolute;
@@ -235,16 +964,12 @@ body.lp {
   width: 40px;
   padding: 0;
   background: none;
+  color: var(--np-ink-2);
   font-size: 24px;
   line-height: 1;
 }
-/* Categorías cerradas: lista compacta. */
-.lp .category-group.collapsed {
-  margin-top: 0;
-}
-.lp .category-group.collapsed .category-header {
-  margin-bottom: 0;
-}
-#tool-grid {
-  row-gap: 8px !important;
+
+/* Avisos: velo translúcido en vez de tapar toda la pantalla. */
+.fixed.inset-0:is(.bg-gray-900, .bg-black) {
+  background-color: rgb(0 0 0 / 0.55);
 }

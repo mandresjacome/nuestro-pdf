@@ -1,31 +1,45 @@
-<footer class="mt-16 border-t-2 border-gray-700 py-8" data-simple-footer="true">
-  <div class="container mx-auto px-4">
-    <div class="flex items-center justify-between flex-wrap gap-4">
-      <div>
-        <div class="flex items-center mb-2">
-          <img
-            id="footer-logo"
-            src="{{baseUrl}}{{#if brandLogo}}{{brandLogo}}{{else}}images/favicon.svg{{/if}}"
-            alt="{{#if brandName}}{{brandName}}{{else}}Bento PDF{{/if}} Logo"
-            class="h-8 w-8 mr-2"
-          />
-          <span id="footer-brand" class="text-white font-bold text-lg"
-            >{{#if brandName}}{{brandName}}{{else}}BentoPDF{{/if}}</span
-          >
-        </div>
-        <p id="footer-copyright" class="text-gray-400 text-sm">
-          {{#if sourceUrl}}Hecho con BentoPDF &middot; Licencia AGPL-3.0
-          &middot;
-          <a href="{{sourceUrl}}" class="underline hover:text-white"
-            >Código fuente</a
-          >{{else}}&copy; 2026 BentoPDF. All rights reserved.{{/if}}
-        </p>
-        <p class="text-gray-500 text-xs mt-2">
-          <span data-i18n="footer.version">Version</span>
-          <span id="app-version">{{appVersion}}</span>
-        </p>
-      </div>
-      <div id="simple-mode-lang-switcher" class="flex-shrink-0"></div>
-    </div>
+<footer class="np-foot" data-simple-footer="true">
+  <p id="footer-copyright" class="np-foot-message">{{footerText}}</p>
+  <div class="np-foot-side">
+    <button
+      type="button"
+      id="np-license-open"
+      data-en="License and source code"
+    >
+      Licencia y código fuente
+    </button>
+    <div id="simple-mode-lang-switcher"></div>
   </div>
+  <dialog id="np-license" class="np-dialog" aria-labelledby="np-license-title">
+    <h2 id="np-license-title" data-en="License and source code">
+      Licencia y código fuente
+    </h2>
+    <p
+      data-en="{{brandName}} is a modified version of BentoPDF, © BentoPDF and its contributors, free software under the AGPL-3.0 license. It comes with no warranty."
+    >
+      {{brandName}} es una versión modificada de BentoPDF, © BentoPDF y sus
+      colaboradores, software libre con licencia AGPL-3.0. Se ofrece sin
+      garantía.
+    </p>
+    <p>
+      <a href="{{sourceUrl}}" data-en="Source code of this version"
+        >Código fuente de esta versión</a
+      >
+      ·
+      <a
+        href="https://www.gnu.org/licenses/agpl-3.0.html"
+        data-en="License text"
+        >Texto de la licencia</a
+      >
+      ·
+      <a href="https://github.com/alam00000/bentopdf">BentoPDF</a>
+    </p>
+    <p class="np-dialog-version">
+      <span data-en="Based on BentoPDF">Basado en BentoPDF</span>
+      <span id="app-version">{{appVersion}}</span>
+    </p>
+    <form method="dialog">
+      <button class="np-btn" data-en="Close">Cerrar</button>
+    </form>
+  </dialog>
 </footer>

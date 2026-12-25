@@ -61,8 +61,8 @@ describe('Navigation BASE_URL Consistency', () => {
   });
 
   it('ensures brand anchor in standalone templates asserts href="{{baseUrl}}"', () => {
+    // simple-index.html usa la misma barra: {{> navbar-simple }}
     const standaloneTemplates = [
-      path.join(rootDir, 'simple-index.html'),
       path.join(rootDir, 'src/partials/navbar-simple.html'),
     ];
 

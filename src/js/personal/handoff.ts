@@ -89,9 +89,13 @@ export async function takeFiles(): Promise<File[]> {
   return stored && stored.id === marker.id ? stored.files : [];
 }
 
-/** Abre una herramienta conservando el idioma de la dirección actual. */
-export function openTool(target: string): void {
+/** Dirección de una herramienta, conservando el idioma de la página actual. */
+export function toolUrl(target: string): string {
   const { pathname } = window.location;
   const folder = pathname.slice(0, pathname.lastIndexOf('/') + 1);
-  window.location.href = folder + (target === 'index' ? '' : target);
+  return folder + (target === 'index' ? '' : target);
+}
+
+export function openTool(target: string): void {
+  window.location.href = toolUrl(target);
 }
