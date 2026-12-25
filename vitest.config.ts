@@ -6,6 +6,9 @@ export default defineConfig({
     // Enable global test APIs (describe, it, expect, etc.)
     globals: true,
 
+    // Node 25 trae un localStorage vacío que tapa el del navegador simulado.
+    execArgv: ['--no-experimental-webstorage'],
+
     // Simulate browser environment
     environment: 'jsdom',
 

@@ -837,6 +837,15 @@ body.lp #tool-grid:not(.compact-mode) .tool-card h3 {
 :has(> #file-display-area:not(:empty)) > #drop-zone p {
   margin: 0;
 }
+/* Firmar, formularios y sellos: el visor completo, sin quedar bajo el borde */
+#canvas-container-sign,
+#pdf-viewer-container,
+#stamp-viewer-container {
+  height: calc(100dvh - var(--np-top) - 24px) !important;
+  aspect-ratio: auto !important;
+  min-height: 420px;
+  scroll-margin-top: calc(var(--np-top) + 12px);
+}
 #text-editor-app {
   --ecaccent: var(--np-accent);
   top: var(--np-top);

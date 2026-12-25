@@ -132,17 +132,33 @@ copy(
   'ocr/letras/NotoSans-Regular.ttf'
 );
 
-// Ya no hace falta permitir el servidor externo de los motores.
+// Ya no hace falta permitir el servidor externo de los motores. Safari no
+// entiende «credentialless» y sin aislamiento no convierte archivos de Office.
 const headersPath = path.join(DIST, '_headers');
+const headers = fs.readFileSync(headersPath, 'utf8');
+if (!headers.includes('Cross-Origin-Embedder-Policy: credentialless')) {
+  throw new Error('_headers cambió: revisa Cross-Origin-Embedder-Policy');
+}
 fs.writeFileSync(
   headersPath,
-  fs
-    .readFileSync(headersPath, 'utf8')
+  headers
     .replace(
       / https:\/\/(?:cdn\.jsdelivr\.net|rawcdn\.githack\.com)[^\s;]*/g,
       ''
     )
+    .replaceAll(
+      'Cross-Origin-Embedder-Policy: credentialless',
+      'Cross-Origin-Embedder-Policy: require-corp'
+    )
 );
+
+// Las copias guardadas en cada equipo conservan las cabeceras con que llegaron:
+// al cambiar las cabeceras hay que subir este número.
+const workerPath = path.join(DIST, 'sw.js');
+const worker = fs.readFileSync(workerPath, 'utf8');
+const renewed = worker.replace(/'(bentopdf-v\d+)'/, "'$1-np2'");
+if (renewed === worker) throw new Error('sw.js cambió: revisa CACHE_VERSION');
+fs.writeFileSync(workerPath, renewed);
 
 // Con 4 hilos el conversor de Office se queda pegado más seguido que con 8.
 const officePath = path.join(DIST, 'libreoffice-wasm/soffice.js');

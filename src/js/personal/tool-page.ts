@@ -137,8 +137,28 @@ function matchMarkdownTheme(): void {
   }
 }
 
+/** Al abrir un PDF, baja hasta el visor para que quepa entero en la pantalla. */
+function showViewer(): void {
+  const viewer = document.querySelector(
+    '#canvas-container-sign, #pdf-viewer-container, #stamp-viewer-container'
+  );
+  if (!viewer) return;
+  new MutationObserver((changes) => {
+    const opened = changes.some((change) =>
+      [...change.addedNodes].some((node) => node instanceof HTMLIFrameElement)
+    );
+    if (!opened) return;
+    requestAnimationFrame(() => viewer.scrollIntoView({ block: 'start' }));
+  }).observe(viewer, { childList: true });
+}
+
 export function initToolPage(): void {
   followFiles();
+  showViewer();
+  if (currentPage() === 'sign-pdf') {
+    // Pide al navegador que no borre las firmas guardadas para ganar espacio.
+    void navigator.storage?.persist?.().catch(() => false);
+  }
   if (currentPage() === 'markdown-to-pdf') {
     window.setTimeout(matchMarkdownTheme, 500);
     window.addEventListener('np-theme', matchMarkdownTheme);

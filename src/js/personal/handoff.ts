@@ -15,9 +15,18 @@ interface Marker {
   at: number;
 }
 
+// Se guardan los bytes y no el File: Safari no admite archivos en ventana
+// privada y, en la normal, los pierde al borrar la copia temporal.
+interface StoredFile {
+  name: string;
+  type: string;
+  lastModified: number;
+  data: ArrayBuffer;
+}
+
 interface StoredFiles {
   id: string;
-  files: File[];
+  files: StoredFile[];
 }
 
 function withStore<T>(
@@ -57,9 +66,18 @@ export async function sendFiles(files: File[], target: string): Promise<void> {
     target,
     at: Date.now(),
   };
-  await withStore('readwrite', (store) =>
-    store.put({ id: marker.id, files } satisfies StoredFiles, KEY)
-  );
+  const stored: StoredFiles = {
+    id: marker.id,
+    files: await Promise.all(
+      files.map(async (file) => ({
+        name: file.name,
+        type: file.type,
+        lastModified: file.lastModified,
+        data: await file.arrayBuffer(),
+      }))
+    ),
+  };
+  await withStore('readwrite', (store) => store.put(stored, KEY));
   sessionStorage.setItem(MARKER, JSON.stringify(marker));
 }
 
@@ -86,7 +104,11 @@ export async function takeFiles(): Promise<File[]> {
     store.get(KEY)
   );
   await clearFiles();
-  return stored && stored.id === marker.id ? stored.files : [];
+  if (stored?.id !== marker.id) return [];
+  return stored.files.map(
+    ({ name, type, lastModified, data }) =>
+      new File([data], name, { type, lastModified })
+  );
 }
 
 /** Dirección de una herramienta, conservando el idioma de la página actual. */

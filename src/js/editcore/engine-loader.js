@@ -19,7 +19,7 @@ function resolveWasmUrl() {
   }
   const resolve = import.meta.resolve;
   if (typeof resolve !== 'function') return null;
-  return new URL(resolve('bentopdf-pdfium/editcore.wasm')).pathname;
+  return new URL(resolve('bentopdf-pdfium/editcore.wasm')).href;
 }
 
 const wasmUrl = resolveWasmUrl();
