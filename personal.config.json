@@ -1,5 +1,6 @@
 {
   "name": "Nuestro PDF",
+  "footer": "Hecho con amor, para ti ♥",
   "language": "es",
   "languages": ["es", "en"],
   "sourceUrl": "https://github.com/mandresjacome/nuestro-pdf"

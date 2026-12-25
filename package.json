@@ -41,7 +41,8 @@
     "security:patterns": "node scripts/security-patterns-check.mjs",
     "security:audit": "npm audit --audit-level=high && npm run lint:security && npm run security:patterns",
     "prepare": "husky",
-    "build:personal": "node scripts/build-personal.mjs"
+    "build:personal": "node scripts/build-personal.mjs",
+    "dev:personal": "node scripts/build-personal.mjs --dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -84,6 +85,7 @@
     "@fontsource/kalam": "^5.2.8",
     "@fontsource/lato": "^5.2.7",
     "@fontsource/merriweather": "^5.2.11",
+    "@fontsource/source-sans-3": "^5.3.2",
     "@kenjiuno/msgreader": "^1.28.0",
     "@matbee/libreoffice-converter": "^2.5.0",
     "@mdit/plugin-abbr": "^1.1.3",

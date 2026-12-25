@@ -10,6 +10,7 @@ import handlebars from 'vite-plugin-handlebars';
 import { resolve } from 'path';
 import fs from 'fs';
 import { createHash } from 'crypto';
+import { personalPlugin } from './scripts/vite-personal.mjs';
 
 function engineVersion(): string {
   try {
@@ -434,7 +435,9 @@ function languageRedirectPlugin(): Plugin {
                   (!process.env.APP_LANGUAGES ||
                     process.env.APP_LANGUAGES.split(',').includes(lang))
               ).join(','),
-              ...(process.env.APP_LANGUAGES ? { 'data-force-default': 'true' } : {}),
+              ...(process.env.APP_LANGUAGES
+                ? { 'data-force-default': 'true' }
+                : {}),
               'data-default-language':
                 process.env.VITE_DEFAULT_LANGUAGE || 'en',
             },
@@ -708,6 +711,7 @@ export default defineConfig(({ command }) => {
     },
     plugins: [
       // basicSsl(),
+      personalPlugin(),
       handlebars({
         partialDirectory: resolve(__dirname, 'src/partials'),
         context: {

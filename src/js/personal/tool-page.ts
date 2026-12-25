@@ -1,5 +1,6 @@
 import { ACTIONS, isSpanish, labels, say } from './actions';
-import { currentPage, openTool, sendFiles, takeFiles } from './handoff';
+import { currentPage, takeFiles } from './handoff';
+import { go, setPanelFiles } from './panel';
 
 export const DOWNLOADED_EVENT = 'nuestro-pdf:downloaded';
 
@@ -64,11 +65,7 @@ function offerNext(blob: Blob, filename: string): void {
     button.type = 'button';
     button.textContent = label;
     button.dataset.tool = tool;
-    button.addEventListener('click', () => {
-      void sendFiles([file], tool)
-        .catch((error) => console.warn('No se pudo pasar el archivo:', error))
-        .then(() => openTool(tool));
-    });
+    button.addEventListener('click', () => void go(tool, [file]));
     buttons.append(button);
   };
   const here = currentPage();
@@ -106,13 +103,54 @@ function preselectOcrLanguage(): void {
   });
 }
 
+/** El panel lleva a la siguiente herramienta el archivo que está abierto. */
+function followFiles(): void {
+  const picker = '#file-input, #pdf-file-input';
+  document.addEventListener(
+    'change',
+    (event) => {
+      const input = event.target as HTMLInputElement;
+      if (input.matches(picker) && input.files?.length) {
+        setPanelFiles([...input.files]);
+      }
+    },
+    true
+  );
+  document.addEventListener(
+    'drop',
+    (event) => {
+      const files = event.dataTransfer?.files;
+      if (files?.length && (event.target as Element).closest('#drop-zone')) {
+        setPanelFiles([...files]);
+      }
+    },
+    true
+  );
+}
+
+/** El editor de Markdown trae su propio interruptor: se deja igual al tema. */
+function matchMarkdownTheme(): void {
+  const editor = document.querySelector('.md-editor');
+  const light = document.documentElement.dataset.theme === 'light';
+  if (editor && editor.classList.contains('light-mode') !== light) {
+    document.getElementById('themeToggle')?.click();
+  }
+}
+
 export function initToolPage(): void {
+  followFiles();
+  if (currentPage() === 'markdown-to-pdf') {
+    window.setTimeout(matchMarkdownTheme, 500);
+    window.addEventListener('np-theme', matchMarkdownTheme);
+  }
   if (currentPage() === 'ocr-pdf') preselectOcrLanguage();
   window.addEventListener(DOWNLOADED_EVENT, (event) => {
     const { blob, filename } = (
       event as CustomEvent<{ blob: Blob; filename: string }>
     ).detail;
-    if (filename.toLowerCase().endsWith('.pdf')) offerNext(blob, filename);
+    if (!filename.toLowerCase().endsWith('.pdf')) return;
+    offerNext(blob, filename);
+    setPanelFiles([new File([blob], filename, { type: 'application/pdf' })]);
   });
   const start = (): void => {
     window.setTimeout(() => {

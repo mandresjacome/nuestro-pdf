@@ -1,27 +1,18 @@
 import { actionsFor, kindOf, labels, say } from './actions';
-import { clearFiles, openTool, sendFiles, takeFiles } from './handoff';
+import { element, icon } from './dom';
+import { clearFiles, takeFiles } from './handoff';
+import { go, isPlainClick, setPanelFiles } from './panel';
+import type { Viewer } from './viewer';
 
 const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
     ? `${(bytes / 1024 / 1024).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 })} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+/** Tarjetas que se ven en pantallas anchas; las demás están en el panel. */
+const FEATURED = 8;
 
-function icon(name: string): HTMLElement {
-  const node = element('i', `ph ${name}`);
-  node.setAttribute('aria-hidden', 'true');
-  return node;
-}
+const touch = window.matchMedia('(hover: none)').matches;
 
 export async function initHome(root: HTMLElement): Promise<void> {
   let files: File[] = [];
@@ -37,18 +28,39 @@ export async function initHome(root: HTMLElement): Promise<void> {
   const grid = element('div', 'np-actions');
   const message = element('p', 'np-notice');
   message.setAttribute('role', 'status');
-  root.append(drop, message, grid);
+  const heading = element(
+    'h2',
+    'np-heading',
+    say('Herramientas recomendadas', 'Recommended tools')
+  );
+  const doc = element('div', 'np-doc');
+  root.append(doc, drop, message, heading, grid);
 
-  async function go(tool: string): Promise<void> {
-    if (files.length > 0) {
-      try {
-        await sendFiles(files, tool);
-      } catch (error) {
-        // Sin espacio o en modo privado: se abre la herramienta y se elige allá.
-        console.warn('No se pudo pasar el archivo:', error);
-      }
+  let viewer: Viewer | undefined;
+  let viewed: File | undefined;
+
+  /** Con un solo PDF se ve el documento, como en Acrobat. */
+  async function showDocument(file: File | undefined): Promise<void> {
+    if (file === viewed) return;
+    viewed = file;
+    viewer?.destroy();
+    viewer = undefined;
+    document.body.classList.toggle('np-reading', file !== undefined);
+    if (!file) return;
+    window.scrollTo(0, 0);
+    try {
+      const { openViewer } = await import('./viewer');
+      if (viewed !== file) return;
+      viewer = openViewer(doc, file, formatSize(file.size), () => {
+        files = [];
+        notice = '';
+        render();
+      });
+    } catch (error) {
+      // Si la vista no carga, queda la lista de archivos de siempre.
+      console.warn('No se pudo abrir la vista del documento:', error);
+      document.body.classList.remove('np-reading');
     }
-    openTool(tool);
   }
 
   function add(incoming: File[]): void {
@@ -69,20 +81,23 @@ export async function initHome(root: HTMLElement): Promise<void> {
     drop.classList.toggle('has-files', files.length > 0);
     if (files.length === 0) {
       drop.append(
-        icon('ph-file-arrow-down'),
+        icon('ph-file-pdf'),
         element(
           'strong',
           '',
-          say('Suelta tu archivo aquí', 'Drop your file here')
+          touch
+            ? say('Elige tu archivo', 'Choose your file')
+            : say('Arrastra tu archivo aquí', 'Drag your file here')
         ),
         element(
           'span',
           '',
           say(
-            'o haz clic para buscarlo en tu equipo',
-            'or click to find it on your device'
+            'PDF, fotos, Word, Excel o PowerPoint',
+            'PDF, photos, Word, Excel or PowerPoint'
           )
-        )
+        ),
+        element('span', 'np-btn', say('Abrir archivo', 'Open a file'))
       );
     } else {
       const list = element('ul', 'np-files');
@@ -116,6 +131,13 @@ export async function initHome(root: HTMLElement): Promise<void> {
       drop.append(list, more);
     }
 
+    setPanelFiles(files);
+    void showDocument(
+      files.length === 1 && kindOf(files[0]) === 'pdf' ? files[0] : undefined
+    );
+    heading.hidden = files.length > 0;
+    grid.classList.toggle('is-featured', files.length === 0);
+
     const actions = actionsFor(files);
     message.textContent =
       notice ||
@@ -130,15 +152,16 @@ export async function initHome(root: HTMLElement): Promise<void> {
     message.hidden = !message.textContent;
 
     grid.replaceChildren(
-      ...actions.map((action) => {
+      ...actions.map((action, index) => {
         const [title, hint] = labels(action);
-        const button = element('button', 'np-action');
+        const button = element('button', `np-action is-${action.color}`);
+        if (index >= FEATURED) button.classList.add('np-extra');
         button.type = 'button';
         button.dataset.tool = action.tool;
         const text = element('span', '');
         text.append(element('strong', '', title), element('small', '', hint));
         button.append(icon(action.icon), text);
-        button.addEventListener('click', () => void go(action.tool));
+        button.addEventListener('click', () => void go(action.tool, files));
         return button;
       })
     );
@@ -175,15 +198,7 @@ export async function initHome(root: HTMLElement): Promise<void> {
 
   // La lista completa de herramientas también recibe el archivo cargado.
   document.getElementById('tool-grid')?.addEventListener('click', (event) => {
-    if (
-      files.length === 0 ||
-      event.defaultPrevented ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    ) {
-      return;
-    }
+    if (files.length === 0 || !isPlainClick(event)) return;
     const card = (event.target as Element).closest<HTMLAnchorElement>(
       'a.tool-card'
     );
@@ -193,7 +208,7 @@ export async function initHome(root: HTMLElement): Promise<void> {
       ?.replace(/\.html$/, '');
     if (!tool) return;
     event.preventDefault();
-    void go(tool);
+    void go(tool, files);
   });
 
   render();

@@ -1,60 +1,67 @@
 import type { ThemeConfig } from 'bentopdf-viewer';
 
+/** Menús del visor en el idioma de la página. */
+export const viewerLanguage = {
+  defaultLocale: document.documentElement.lang.startsWith('es') ? 'es' : 'en',
+};
+
 export const viewerTheme: ThemeConfig = {
+  preference:
+    document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   light: {
     accent: {
-      primary: '#6366f1',
-      primaryHover: '#4f46e5',
-      primaryActive: '#4338ca',
-      primaryLight: '#eef2ff',
+      primary: '#1473e6',
+      primaryHover: '#0d66d0',
+      primaryActive: '#095aba',
+      primaryLight: '#e5f0fe',
       primaryForeground: '#ffffff',
     },
     interactive: {
-      selected: '#eef2ff',
-      focus: '#6366f1',
-      focusRing: '#c7d2fe',
+      selected: '#e5f0fe',
+      focus: '#1473e6',
+      focusRing: '#b3d4fc',
     },
     state: {
-      info: '#6366f1',
-      infoLight: '#eef2ff',
+      info: '#1473e6',
+      infoLight: '#e5f0fe',
     },
   },
   dark: {
     background: {
-      app: '#222222',
-      surface: '#2a2a2a',
-      surfaceAlt: '#383838',
-      elevated: '#2a2a2a',
-      input: '#383838',
+      app: '#1d1d1d',
+      surface: '#292929',
+      surfaceAlt: '#363636',
+      elevated: '#292929',
+      input: '#363636',
     },
     foreground: {
       onAccent: '#ffffff',
     },
     border: {
       default: '#444444',
-      subtle: '#383838',
+      subtle: '#363636',
       strong: '#737373',
     },
     accent: {
-      primary: '#6366f1',
-      primaryHover: '#4f46e5',
-      primaryActive: '#4338ca',
-      primaryLight: '#38395c',
+      primary: '#1473e6',
+      primaryHover: '#0d66d0',
+      primaryActive: '#095aba',
+      primaryLight: '#1f3a5c',
       primaryForeground: '#ffffff',
     },
     interactive: {
-      hover: '#383838',
+      hover: '#363636',
       active: '#444444',
-      selected: '#38395c',
-      focus: '#818cf8',
-      focusRing: '#3730a3',
+      selected: '#1f3a5c',
+      focus: '#78b5ff',
+      focusRing: '#0d4a94',
     },
     state: {
-      info: '#818cf8',
-      infoLight: '#38395c',
+      info: '#78b5ff',
+      infoLight: '#1f3a5c',
     },
     scrollbar: {
-      track: '#2a2a2a',
+      track: '#292929',
       thumb: '#444444',
       thumbHover: '#737373',
     },

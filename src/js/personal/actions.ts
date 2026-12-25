@@ -1,9 +1,22 @@
-/** Lo que más se usa, con palabras de todos los días. */
+/** Lo que más se usa, con los nombres que trae Acrobat en español. */
 export type FileKind = 'pdf' | 'image' | 'word' | 'excel' | 'powerpoint';
+
+export type Group = 'edit' | 'organize' | 'export' | 'create' | 'improve';
+
+/** Categorías del panel, en el orden en que se ven. */
+export const GROUPS: { id: Group; es: string; en: string }[] = [
+  { id: 'edit', es: 'Editar y firmar', en: 'Edit and sign' },
+  { id: 'organize', es: 'Combinar y organizar', en: 'Combine and organize' },
+  { id: 'improve', es: 'Optimizar y proteger', en: 'Optimize and protect' },
+  { id: 'export', es: 'Exportar un PDF', en: 'Export a PDF' },
+  { id: 'create', es: 'Crear un PDF', en: 'Create a PDF' },
+];
 
 export interface Action {
   tool: string;
+  group: Group;
   icon: string;
+  color: 'blue' | 'green' | 'pink' | 'purple' | 'red' | 'yellow';
   es: [title: string, hint: string];
   en: [title: string, hint: string];
   accepts: FileKind[];
@@ -16,95 +29,121 @@ const pdf: FileKind[] = ['pdf'];
 export const ACTIONS: Action[] = [
   {
     tool: 'edit-pdf-text',
+    group: 'edit',
     icon: 'ph-cursor-text',
+    color: 'pink',
     accepts: pdf,
-    es: ['Cambiar texto', 'Corrige palabras dentro del PDF'],
-    en: ['Edit text', 'Fix words inside the PDF'],
+    es: ['Editar PDF', 'Corrige el texto directamente'],
+    en: ['Edit PDF', 'Fix the text in place'],
+  },
+  {
+    tool: 'edit-pdf',
+    group: 'edit',
+    icon: 'ph-highlighter',
+    color: 'yellow',
+    accepts: pdf,
+    many: true,
+    es: ['Agregar comentarios', 'Lee, resalta, comenta o tapa datos'],
+    en: ['Add comments', 'Read, highlight, comment or redact'],
   },
   {
     tool: 'sign-pdf',
+    group: 'edit',
     icon: 'ph-pen-nib',
+    color: 'purple',
     accepts: pdf,
     es: ['Firmar', 'Dibuja, escribe o sube tu firma'],
     en: ['Sign', 'Draw, type or upload your signature'],
   },
   {
-    tool: 'form-filler',
-    icon: 'ph-list-checks',
-    accepts: pdf,
-    es: ['Llenar formulario', 'Escribe en los campos'],
-    en: ['Fill a form', 'Type into the fields'],
-  },
-  {
-    tool: 'edit-pdf',
-    icon: 'ph-highlighter',
-    accepts: pdf,
-    many: true,
-    es: ['Leer y anotar', 'Resalta, comenta o tapa datos'],
-    en: ['Read and annotate', 'Highlight, comment or redact'],
-  },
-  {
     tool: 'merge-pdf',
+    group: 'organize',
     icon: 'ph-browsers',
+    color: 'blue',
     accepts: pdf,
     many: true,
-    es: ['Unir varios', 'Junta varios PDF en uno'],
-    en: ['Merge', 'Join several PDFs into one'],
-  },
-  {
-    tool: 'split-pdf',
-    icon: 'ph-scissors',
-    accepts: pdf,
-    es: ['Separar', 'Saca las páginas que necesites'],
-    en: ['Split', 'Take out the pages you need'],
+    es: ['Combinar archivos', 'Junta varios PDF en uno'],
+    en: ['Combine files', 'Join several PDFs into one'],
   },
   {
     tool: 'organize-pdf',
+    group: 'organize',
     icon: 'ph-squares-four',
+    color: 'green',
     accepts: pdf,
-    es: ['Ordenar páginas', 'Mueve, repite o borra páginas'],
+    es: ['Organizar páginas', 'Mueve, repite o borra páginas'],
     en: ['Organize pages', 'Move, duplicate or delete pages'],
   },
   {
     tool: 'compress-pdf',
+    group: 'improve',
     icon: 'ph-arrows-in',
+    color: 'red',
     accepts: pdf,
     many: true,
-    es: ['Bajarle el peso', 'Para correo o WhatsApp'],
-    en: ['Make it smaller', 'For email or chat'],
+    es: ['Comprimir PDF', 'Que pese menos para el correo o WhatsApp'],
+    en: ['Compress PDF', 'Smaller, for email or chat'],
   },
   {
     tool: 'pdf-to-word',
+    group: 'export',
     icon: 'ph-file-doc',
+    color: 'blue',
     accepts: pdf,
     many: true,
-    es: ['Pasar a Word', 'Queda en .docx para editar'],
-    en: ['To Word', 'An editable .docx'],
-  },
-  {
-    tool: 'pdf-to-excel',
-    icon: 'ph-file-xls',
-    accepts: pdf,
-    es: ['Pasar a Excel', 'Saca las tablas'],
-    en: ['To Excel', 'Pull out the tables'],
+    es: ['Exportar a Word', 'Queda en .docx para editar'],
+    en: ['Export to Word', 'An editable .docx'],
   },
   {
     tool: 'ocr-pdf',
+    group: 'improve',
     icon: 'ph-scan',
+    color: 'green',
     accepts: pdf,
-    es: ['Leer escaneado', 'Convierte la foto en texto'],
-    en: ['Read a scan', 'Turn the picture into text'],
+    es: ['Escaneo y OCR', 'Convierte un escaneado en texto'],
+    en: ['Scan & OCR', 'Turn a scan into text'],
+  },
+  {
+    tool: 'form-filler',
+    group: 'edit',
+    icon: 'ph-list-checks',
+    color: 'purple',
+    accepts: pdf,
+    es: ['Rellenar formulario', 'Escribe en los campos'],
+    en: ['Fill in a form', 'Type into the fields'],
+  },
+  {
+    tool: 'split-pdf',
+    group: 'organize',
+    icon: 'ph-scissors',
+    color: 'green',
+    accepts: pdf,
+    es: ['Dividir PDF', 'Saca las páginas que necesites'],
+    en: ['Split PDF', 'Take out the pages you need'],
+  },
+  {
+    tool: 'pdf-to-excel',
+    group: 'export',
+    icon: 'ph-file-xls',
+    color: 'green',
+    accepts: pdf,
+    es: ['Exportar a Excel', 'Saca las tablas'],
+    en: ['Export to Excel', 'Pull out the tables'],
   },
   {
     tool: 'protect-pdf',
+    group: 'improve',
     icon: 'ph-lock-key',
+    color: 'blue',
     accepts: pdf,
-    es: ['Poner clave', 'Protege el archivo'],
-    en: ['Add a password', 'Protect the file'],
+    es: ['Proteger PDF', 'Ponle una contraseña'],
+    en: ['Protect PDF', 'Add a password'],
   },
   {
     tool: 'image-to-pdf',
+    group: 'create',
     icon: 'ph-image',
+    color: 'red',
     accepts: ['image'],
     many: true,
     es: ['Fotos a PDF', 'Una o varias imágenes'],
@@ -112,15 +151,19 @@ export const ACTIONS: Action[] = [
   },
   {
     tool: 'word-to-pdf',
+    group: 'create',
     icon: 'ph-microsoft-word-logo',
+    color: 'blue',
     accepts: ['word'],
     many: true,
-    es: ['Word a PDF', 'Sin perder el formato'],
+    es: ['Word a PDF', 'Conserva el formato'],
     en: ['Word to PDF', 'Keeps the layout'],
   },
   {
     tool: 'excel-to-pdf',
+    group: 'create',
     icon: 'ph-microsoft-excel-logo',
+    color: 'green',
     accepts: ['excel'],
     many: true,
     es: ['Excel a PDF', 'Hojas de cálculo'],
@@ -128,7 +171,9 @@ export const ACTIONS: Action[] = [
   },
   {
     tool: 'powerpoint-to-pdf',
+    group: 'create',
     icon: 'ph-microsoft-powerpoint-logo',
+    color: 'red',
     accepts: ['powerpoint'],
     many: true,
     es: ['PowerPoint a PDF', 'Presentaciones'],
