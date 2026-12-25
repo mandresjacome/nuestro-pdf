@@ -14,8 +14,11 @@
           >
         </div>
         <p id="footer-copyright" class="text-gray-400 text-sm">
-          {{#if footerText}}{{footerText}}{{else}}&copy; 2026 BentoPDF. All
-          rights reserved.{{/if}}
+          {{#if sourceUrl}}Hecho con BentoPDF &middot; Licencia AGPL-3.0
+          &middot;
+          <a href="{{sourceUrl}}" class="underline hover:text-white"
+            >Código fuente</a
+          >{{else}}&copy; 2026 BentoPDF. All rights reserved.{{/if}}
         </p>
         <p class="text-gray-500 text-xs mt-2">
           <span data-i18n="footer.version">Version</span>

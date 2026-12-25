@@ -26,11 +26,37 @@ let converterInstance: LibreOfficeConverter | null = null;
 const GZIP_MAGIC_FIRST = 0x1f;
 const GZIP_MAGIC_SECOND = 0x8b;
 
+/**
+ * Cloudflare Pages no acepta archivos de más de 25 MiB. La compilación propia
+ * los divide (scripts/personal-postbuild.mjs) y aquí se vuelven a unir.
+ */
+async function fetchWhole(url: string): Promise<Response> {
+  if (!__SPLIT_LARGE_FILES__) return fetch(url);
+  const index = await fetch(`${url}.parts.json`);
+  if (!index.ok) return index;
+  const { parts, size } = (await index.json()) as {
+    parts: number;
+    size: number;
+  };
+  const responses = await Promise.all(
+    Array.from({ length: parts }, (_, i) => fetch(`${url}.part${i}`))
+  );
+  const failed = responses.find((response) => !response.ok);
+  if (failed) return failed;
+  const blob = new Blob(
+    await Promise.all(responses.map((response) => response.blob()))
+  );
+  if (blob.size !== size) {
+    throw new Error(`${url}: ${blob.size} / ${size}`);
+  }
+  return new Response(blob);
+}
+
 async function fetchAsDecompressedUrl(
   url: string,
   mimeType: string
 ): Promise<string> {
-  const response = await fetch(url);
+  const response = await fetchWhole(url);
   if (!response.ok) {
     throw new Error(
       trText('Failed to fetch {{url}}: HTTP {{status}}', {
@@ -52,11 +78,39 @@ async function fetchAsDecompressedUrl(
   return URL.createObjectURL(new Blob([blob], { type: mimeType }));
 }
 
+const MAX_ATTEMPTS = 4;
+const START_TIMEOUT_MS = 20_000;
+const CONVERT_TIMEOUT_MS = 30_000;
+const CONVERT_MS_PER_MB = 20_000;
+
+const stalledMessage = (): string =>
+  document.documentElement.lang.startsWith('es')
+    ? 'El conversor no respondió. Recarga la página e inténtalo de nuevo.'
+    : 'The converter did not respond. Reload the page and try again.';
+
+/** Dice si la tarea terminó a tiempo. Si falló, deja pasar su error. */
+async function settledWithin(
+  task: Promise<unknown>,
+  ms: number
+): Promise<boolean> {
+  let timer = 0;
+  const late = new Promise<false>((resolve) => {
+    timer = window.setTimeout(() => resolve(false), ms);
+  });
+  try {
+    return await Promise.race([task.then(() => true as const), late]);
+  } finally {
+    window.clearTimeout(timer);
+    task.catch((): void => {});
+  }
+}
+
 export class LibreOfficeConverter {
   private converter: WorkerBrowserConverter | null = null;
   private initialized = false;
   private initializing = false;
   private basePath: string;
+  private createConverter!: () => WorkerBrowserConverter;
 
   constructor(basePath?: string) {
     this.basePath = basePath || LIBREOFFICE_LOCAL_PATH;
@@ -93,39 +147,52 @@ export class LibreOfficeConverter {
         ),
       ]);
 
-      this.converter = new WorkerBrowserConverter({
-        sofficeJs: `${this.basePath}soffice.js`,
-        sofficeWasm: sofficeWasmUrl,
-        sofficeData: sofficeDataUrl,
-        sofficeWorkerJs: `${this.basePath}soffice.worker.js`,
-        browserWorkerJs: `${this.basePath}browser.worker.global.js`,
-        verbose: false,
-        onProgress: (info: {
-          phase: string;
-          percent: number;
-          message: string;
-        }) => {
-          if (progressCallback && !this.initialized) {
-            const simplifiedMessage = trText(
-              'Loading conversion engine ({{percent}}%)...',
-              { percent: Math.round(info.percent) }
-            );
-            progressCallback({
-              phase: info.phase as LoadProgress['phase'],
-              percent: info.percent,
-              message: simplifiedMessage,
-            });
-          }
-        },
-        onReady: () => {
-          console.log('[LibreOffice] Ready!');
-        },
-        onError: (error: Error) => {
-          console.error('[LibreOffice] Error:', error);
-        },
-      });
+      this.createConverter = () =>
+        new WorkerBrowserConverter({
+          sofficeJs: `${this.basePath}soffice.js`,
+          sofficeWasm: sofficeWasmUrl,
+          sofficeData: sofficeDataUrl,
+          sofficeWorkerJs: `${this.basePath}soffice.worker.js`,
+          browserWorkerJs: `${this.basePath}browser.worker.global.js`,
+          verbose: false,
+          onProgress: (info: {
+            phase: string;
+            percent: number;
+            message: string;
+          }) => {
+            if (progressCallback && !this.initialized) {
+              const simplifiedMessage = trText(
+                'Loading conversion engine ({{percent}}%)...',
+                { percent: Math.round(info.percent) }
+              );
+              progressCallback({
+                phase: info.phase as LoadProgress['phase'],
+                percent: info.percent,
+                message: simplifiedMessage,
+              });
+            }
+          },
+          onReady: () => {
+            console.log('[LibreOffice] Ready!');
+          },
+          onError: (error: Error) => {
+            console.error('[LibreOffice] Error:', error);
+          },
+        });
+      this.converter = this.createConverter();
 
-      await this.converter.initialize();
+      // El motor a veces se queda pegado al arrancar: se cierra y se repite.
+      for (let attempt = 1; ; attempt += 1) {
+        const started = await settledWithin(
+          this.converter.initialize(),
+          START_TIMEOUT_MS * attempt
+        );
+        if (started) break;
+        this.terminate();
+        if (attempt === MAX_ATTEMPTS) throw new Error(stalledMessage());
+        console.warn('[LibreOffice] Stalled while starting, restarting');
+        this.converter = this.createConverter();
+      }
       this.initialized = true;
 
       // Call completion message
@@ -169,12 +236,9 @@ export class LibreOfficeConverter {
       const ext = file.name.split('.').pop()?.toLowerCase() || '';
       console.log(`[LibreOffice] Detected format from extension: ${ext}`);
 
-      const result = await this.converter.convert(
+      const result = await this.convertWithRestart(
         uint8Array,
-        {
-          outputFormat: 'pdf',
-          inputFormat: ext as InputFormat,
-        },
+        ext as InputFormat,
         file.name
       );
 
@@ -194,6 +258,39 @@ export class LibreOfficeConverter {
       });
       throw error;
     }
+  }
+
+  /**
+   * Convierte y, si el motor se queda pegado, lo reinicia y repite. El plazo
+   * crece con el tamaño del archivo y con cada intento.
+   */
+  private async convertWithRestart(
+    data: Uint8Array,
+    inputFormat: InputFormat,
+    fileName: string
+  ) {
+    const base =
+      CONVERT_TIMEOUT_MS + (data.length / 1024 / 1024) * CONVERT_MS_PER_MB;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      if (!this.converter) await this.initialize();
+      const conversion = this.converter!.convert(
+        data.slice(),
+        { outputFormat: 'pdf', inputFormat },
+        fileName
+      );
+      if (await settledWithin(conversion, base * attempt)) return conversion;
+      console.warn('[LibreOffice] Stalled while converting, restarting');
+      this.terminate();
+    }
+    throw new Error(stalledMessage());
+  }
+
+  /** Cierra el motor sin esperar respuesta, porque pegado no contesta. */
+  private terminate(): void {
+    const stuck = this.converter as unknown as { worker: Worker | null } | null;
+    stuck?.worker?.terminate();
+    this.converter = null;
+    this.initialized = false;
   }
 
   async wordToPdf(file: File): Promise<Blob> {

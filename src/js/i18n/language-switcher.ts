@@ -87,6 +87,9 @@ export const createLanguageSwitcher = (): HTMLElement => {
 
   const options: HTMLButtonElement[] = [];
   supportedLanguages.forEach((lang) => {
+    if (__APP_LANGUAGES__.length > 0 && !__APP_LANGUAGES__.includes(lang)) {
+      return;
+    }
     const option = document.createElement('button');
     option.type = 'button';
     option.className = `

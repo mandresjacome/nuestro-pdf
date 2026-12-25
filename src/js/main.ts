@@ -31,6 +31,7 @@ import {
   removeStoredItem,
 } from './utils/safe-storage.js';
 import { sanitizeTranslationHtml } from './utils/translation-html.js';
+import { initPersonal } from './personal/index.js';
 import type { ToolCategory } from '@/types';
 
 const FAVORITE_STAR_PATHS = [
@@ -81,6 +82,8 @@ const init = async () => {
     `;
     return;
   }
+
+  initPersonal();
 
   if (__SIMPLE_MODE__) {
     const hideBrandingSections = () => {
@@ -139,10 +142,10 @@ const init = async () => {
       });
 
       const brandName = __BRAND_NAME__ || 'BentoPDF';
-      document.title = trText('{{brandName}} - {{title}}', {
-        brandName,
-        title: t('simpleMode.title'),
-      });
+      const toolTitle = dom.toolGrid
+        ? ''
+        : document.querySelector('h1')?.textContent?.trim();
+      document.title = toolTitle ? `${toolTitle} · ${brandName}` : brandName;
 
       const toolsHeader = document.getElementById('tools-header');
       if (toolsHeader) {
@@ -328,7 +331,9 @@ const init = async () => {
     let collapsedCategories: string[] = [];
     try {
       const stored = getStoredItem('collapsedCategories');
-      if (stored) collapsedCategories = JSON.parse(stored);
+      collapsedCategories = stored
+        ? JSON.parse(stored)
+        : categories.map((category) => category.name);
     } catch {
       removeStoredItem('collapsedCategories');
     }

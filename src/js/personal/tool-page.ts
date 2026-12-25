@@ -1,0 +1,124 @@
+import { ACTIONS, isSpanish, labels, say } from './actions';
+import { currentPage, openTool, sendFiles, takeFiles } from './handoff';
+
+export const DOWNLOADED_EVENT = 'nuestro-pdf:downloaded';
+
+/** Cumple el atributo «accept» del selector de archivos. */
+function accepted(file: File, accept: string): boolean {
+  const rules = accept
+    .split(',')
+    .map((rule) => rule.trim().toLowerCase())
+    .filter(Boolean);
+  if (rules.length === 0) return true;
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  return rules.some((rule) =>
+    rule.startsWith('.')
+      ? name.endsWith(rule)
+      : rule.endsWith('/*')
+        ? type.startsWith(rule.slice(0, -1))
+        : type === rule
+  );
+}
+
+async function receive(): Promise<void> {
+  const input = document.querySelector<HTMLInputElement>(
+    '#file-input, #pdf-file-input'
+  );
+  if (!input) return;
+  const files = (await takeFiles())
+    .map((file) =>
+      file.type || !file.name.toLowerCase().endsWith('.pdf')
+        ? file
+        : new File([file], file.name, { type: 'application/pdf' })
+    )
+    .filter((file) => accepted(file, input.accept));
+  if (files.length === 0) return;
+  const transfer = new DataTransfer();
+  (input.multiple ? files : files.slice(0, 1)).forEach((file) =>
+    transfer.items.add(file)
+  );
+  input.files = transfer.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+const NEXT = ['compress-pdf', 'sign-pdf', 'merge-pdf', 'protect-pdf'];
+
+function offerNext(blob: Blob, filename: string): void {
+  document.getElementById('np-next')?.remove();
+  const file = new File([blob], filename, { type: 'application/pdf' });
+  const bar = document.createElement('div');
+  bar.id = 'np-next';
+  bar.setAttribute('role', 'status');
+  const text = document.createElement('p');
+  const name = document.createElement('strong');
+  name.textContent = filename;
+  text.append(
+    name,
+    ` ${say('se descargó. ¿Seguimos con él?', 'was downloaded. Keep going with it?')}`
+  );
+
+  const buttons = document.createElement('div');
+  const addButton = (label: string, tool: string) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.dataset.tool = tool;
+    button.addEventListener('click', () => {
+      void sendFiles([file], tool)
+        .catch((error) => console.warn('No se pudo pasar el archivo:', error))
+        .then(() => openTool(tool));
+    });
+    buttons.append(button);
+  };
+  const here = currentPage();
+  NEXT.filter((tool) => tool !== here)
+    .slice(0, 3)
+    .forEach((tool) => {
+      const action = ACTIONS.find((candidate) => candidate.tool === tool);
+      if (action) addButton(labels(action)[0], tool);
+    });
+  addButton(say('Otra cosa', 'Something else'), 'index');
+
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'np-close';
+  close.setAttribute('aria-label', say('Cerrar', 'Close'));
+  close.textContent = '×';
+  close.addEventListener('click', () => bar.remove());
+  bar.append(text, buttons, close);
+  document.body.append(bar);
+}
+
+/** Al leer un escaneado, deja marcado el idioma de la app si no hay otro. */
+function preselectOcrLanguage(): void {
+  document.addEventListener('change', (event) => {
+    if ((event.target as Element).id !== 'file-input') return;
+    window.setTimeout(() => {
+      if (document.querySelector('.lang-checkbox:checked')) return;
+      const box = document.querySelector<HTMLInputElement>(
+        `.lang-checkbox[value="${isSpanish() ? 'spa' : 'eng'}"]`
+      );
+      if (!box) return;
+      box.checked = true;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    }, 300);
+  });
+}
+
+export function initToolPage(): void {
+  if (currentPage() === 'ocr-pdf') preselectOcrLanguage();
+  window.addEventListener(DOWNLOADED_EVENT, (event) => {
+    const { blob, filename } = (
+      event as CustomEvent<{ blob: Blob; filename: string }>
+    ).detail;
+    if (filename.toLowerCase().endsWith('.pdf')) offerNext(blob, filename);
+  });
+  const start = (): void => {
+    window.setTimeout(() => {
+      receive().catch((error: unknown) => console.warn(error));
+    }, 200);
+  };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
+}

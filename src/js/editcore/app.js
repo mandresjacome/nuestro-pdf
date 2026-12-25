@@ -9362,6 +9362,11 @@ async function saveFile() {
   a.download = state.fileName;
   a.click();
   URL.revokeObjectURL(a.href);
+  window.dispatchEvent(
+    new CustomEvent('nuestro-pdf:downloaded', {
+      detail: { blob, filename: state.fileName },
+    })
+  );
   state.dirty = false;
   const savedKb = (bytes.length / 1024) | 0;
   if (onSaved) onSaved(savedKb, state.fileName);
