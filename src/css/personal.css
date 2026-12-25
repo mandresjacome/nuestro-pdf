@@ -288,7 +288,7 @@ html body.lp {
 .np-btn:hover {
   background: var(--np-accent-hover);
 }
-:is(.np-top, .np-panel, .np-foot, #np-home, #np-next, .np-dialog)
+:is(.np-top, .np-panel, .np-foot, #np-home, #np-next, .np-dialog, .np-signs)
   :is(a, button, .np-stage):focus-visible,
 .np-stage:focus-visible {
   outline: 2px solid var(--np-accent-text);
@@ -845,6 +845,179 @@ body.lp #tool-grid:not(.compact-mode) .tool-card h3 {
   aspect-ratio: auto !important;
   min-height: 420px;
   scroll-margin-top: calc(var(--np-top) + 12px);
+}
+
+/* Mis firmas */
+.np-signs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  scroll-margin-top: calc(var(--np-top) + 8px);
+  border: 1px solid var(--np-line);
+  border-radius: 10px;
+  background: var(--np-surface);
+}
+.np-signs + #canvas-container-sign {
+  height: calc(100dvh - var(--np-top) - 92px) !important;
+}
+.np-signs-text {
+  flex: 0 1 215px;
+  min-width: 130px;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--np-ink-3);
+}
+.np-signs-text:has(+ .np-signs-strip:empty) {
+  flex: 1 1 auto;
+}
+.np-signs-text strong {
+  color: var(--np-ink);
+  font-size: 15px;
+}
+.np-signs-strip {
+  flex: 1 1 0;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.np-signs-strip:empty {
+  display: none;
+}
+/* La firma se ve siempre sobre papel, también en modo oscuro. */
+.np-sign,
+.np-sign-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 48px;
+  padding: 4px 6px;
+  border: 1px solid var(--np-line);
+  border-radius: 8px;
+  background: #fff;
+}
+.np-sign {
+  cursor: pointer;
+}
+.np-sign:hover {
+  border-color: var(--np-accent);
+}
+.np-sign:disabled {
+  opacity: 0.5;
+}
+:is(.np-sign, .np-sign-thumb) img {
+  max-width: 100%;
+  max-height: 38px;
+  object-fit: contain;
+}
+.np-signs .np-btn {
+  flex: none;
+  gap: 6px;
+  padding: 0 16px;
+}
+.np-signs :is([hidden], .np-icon-btn[hidden]),
+.np-dialog [hidden] {
+  display: none;
+}
+.np-sign-paper {
+  display: grid;
+  place-items: center;
+  height: 190px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--np-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.np-sign-paper canvas {
+  max-width: 100%;
+  max-height: 156px;
+}
+.np-dialog .np-sign-missing {
+  margin: 0;
+  color: #464646;
+  text-align: center;
+}
+.np-sign-failed {
+  color: var(--np-red);
+}
+.np-sign-range,
+.np-sign-field {
+  display: block;
+  margin-top: 14px;
+  font-weight: 600;
+  color: var(--np-ink);
+}
+.np-sign-range input {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--np-accent);
+}
+.np-sign-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--np-ink-3);
+}
+.np-sign-name {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--np-line);
+  border-radius: 8px;
+  background: var(--np-bg);
+  color: var(--np-ink);
+  font-weight: 400;
+}
+.np-dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.np-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.np-btn.is-plain {
+  background: var(--np-raised);
+  color: var(--np-ink);
+}
+.np-btn.is-danger {
+  background: #c9252d;
+}
+.np-sign-rows {
+  display: grid;
+  gap: 10px;
+  max-height: 50dvh;
+  margin: 16px 0;
+  overflow-y: auto;
+}
+.np-sign-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .np-signs {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .np-signs-text:has(+ .np-signs-strip:not(:empty)) {
+    display: none;
+  }
+  .np-signs-text strong {
+    display: none;
+  }
+  .np-signs-text {
+    font-size: 13px;
+  }
 }
 #text-editor-app {
   --ecaccent: var(--np-accent);

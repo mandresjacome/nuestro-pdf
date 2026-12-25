@@ -1,0 +1,578 @@
+/**
+ * «Mis firmas»: las firmas guardadas en este equipo, encima del visor.
+ * Se ponen en el documento como imagen sin fondo. El visor de BentoPDF, en
+ * cambio, calca las fotos y las rellena de negro.
+ */
+import { showAlert } from '../ui.js';
+import { say } from './actions';
+import { element, icon, iconButton } from './dom';
+import { cutSignature, readPhoto, type Pixels } from './signature-image';
+
+const DB_NAME = 'nuestro-pdf-firmas';
+const STORE = 'firmas';
+const STAMP = 13; // AnnotationEditorType.STAMP de pdf.js
+/** Tamaño con que entra al documento, en puntos (1 cm son unos 28). */
+const MAX_WIDTH = 150;
+const MAX_HEIGHT = 50;
+
+interface Signature {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  /** PNG en bytes: Safari no guarda archivos en ventana privada. */
+  png: ArrayBuffer;
+  at: number;
+}
+
+interface Viewport {
+  scale: number;
+  rotation: number;
+  width: number;
+  height: number;
+  convertToPdfPoint(x: number, y: number): [number, number];
+}
+
+interface EditorManager {
+  currentPageIndex: number;
+  paste(event: {
+    preventDefault(): void;
+    clipboardData: { items: []; getData(type: string): string };
+  }): Promise<void>;
+}
+
+interface ViewerApp {
+  eventBus: {
+    _on(
+      name: string,
+      run: (event: { uiManager?: EditorManager }) => void
+    ): void;
+    dispatch(name: string, detail: Record<string, unknown>): void;
+  };
+  pdfViewer: {
+    annotationEditorMode: number;
+    container: HTMLElement;
+    getPageView(index: number): { div: HTMLElement; viewport: Viewport };
+  };
+}
+
+function withStore<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB_NAME, 1);
+    open.onupgradeneeded = () =>
+      open.result.createObjectStore(STORE, { keyPath: 'id' });
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction(STORE, mode);
+      const request = run(tx.objectStore(STORE));
+      tx.oncomplete = () => {
+        db.close();
+        resolve(request.result);
+      };
+      tx.onerror = tx.onabort = () => {
+        db.close();
+        reject(tx.error);
+      };
+    };
+  });
+}
+
+const save = (signature: Signature) =>
+  withStore('readwrite', (store) => store.put(signature));
+
+let signatures: Signature[] = [];
+const thumbnails = new Map<string, string>();
+const stamps = new Map<string, string>();
+let app: ViewerApp | null = null;
+let manager: EditorManager | null = null;
+let strip: HTMLElement;
+let status: HTMLElement;
+
+const toBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
+  new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('PNG vacío'))),
+      'image/png'
+    )
+  );
+
+function thumbnail(signature: Signature): HTMLImageElement {
+  let url = thumbnails.get(signature.id);
+  if (!url) {
+    url = URL.createObjectURL(new Blob([signature.png], { type: 'image/png' }));
+    thumbnails.set(signature.id, url);
+  }
+  const image = element('img');
+  image.src = url;
+  image.alt = '';
+  return image;
+}
+
+/**
+ * El visor, al guardar, mezcla la imagen con blanco y además le aplica la
+ * transparencia, así que los bordes salen el doble de claros. La raíz cuadrada
+ * lo compensa: en el PDF queda el mismo trazo de la imagen original.
+ */
+async function stampUrl(signature: Signature): Promise<string> {
+  const known = stamps.get(signature.id);
+  if (known) return known;
+  const image = thumbnail(signature);
+  await image.decode();
+  const canvas = element('canvas');
+  canvas.width = signature.width;
+  canvas.height = signature.height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Canvas no disponible');
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < pixels.data.length; i += 4) {
+    pixels.data[i] = Math.sqrt(pixels.data[i] / 255) * 255;
+  }
+  context.putImageData(pixels, 0, 0);
+  const url = URL.createObjectURL(await toBlob(canvas));
+  stamps.set(signature.id, url);
+  return url;
+}
+
+function editingImages(viewer: ViewerApp): Promise<void> {
+  if (viewer.pdfViewer.annotationEditorMode === STAMP) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(
+      () => reject(new Error('El visor no respondió')),
+      8000
+    );
+    viewer.eventBus._on('annotationeditormodechanged', () => {
+      window.clearTimeout(timer);
+      resolve();
+    });
+    viewer.eventBus.dispatch('switchannotationeditormode', {
+      source: window,
+      mode: STAMP,
+    });
+  });
+}
+
+type Rect = [number, number, number, number];
+
+/**
+ * En páginas giradas 90° o 270° el visor ubica la imagen por una esquina, pero
+ * toma el ancho y el alto sin girar: hay que dárselos como se ven.
+ */
+function editorRect(
+  rect: Rect,
+  rotation: number,
+  width: number,
+  height: number
+): Rect {
+  const [x1, y1, x2, y2] = rect;
+  if (rotation === 90) return [x1, y1, x1 + width, y1 + height];
+  if (rotation === 270) return [x2 - width, y2 - height, x2, y2];
+  return rect;
+}
+
+/** Pone la firma en el centro de lo que se está viendo de la página. */
+async function place(signature: Signature): Promise<void> {
+  if (!app || !manager) throw new Error('El visor todavía está abriendo');
+  const url = await stampUrl(signature);
+  await editingImages(app);
+  const doc = app.pdfViewer.container.ownerDocument;
+  doc.getElementById('editorStampParamsToolbar')?.classList.add('hidden');
+
+  const page = app.pdfViewer.getPageView(manager.currentPageIndex);
+  const { viewport } = page;
+  const sheet = page.div.getBoundingClientRect();
+  const view = app.pdfViewer.container.getBoundingClientRect();
+  const fit = Math.min(
+    MAX_WIDTH / signature.width,
+    MAX_HEIGHT / signature.height
+  );
+  const width = signature.width * fit * viewport.scale;
+  const height = signature.height * fit * viewport.scale;
+  const middle = (from: number, to: number, origin: number, limit: number) =>
+    Math.min(limit, Math.max(0, (from + to) / 2 - origin));
+  const x = middle(
+    Math.max(sheet.left, view.left),
+    Math.min(sheet.right, view.right),
+    sheet.left,
+    viewport.width
+  );
+  const y = middle(
+    Math.max(sheet.top, view.top),
+    Math.min(sheet.bottom, view.bottom),
+    sheet.top,
+    viewport.height
+  );
+  const [x1, y1] = viewport.convertToPdfPoint(x - width / 2, y - height / 2);
+  const [x2, y2] = viewport.convertToPdfPoint(x + width / 2, y + height / 2);
+  const data = JSON.stringify([
+    {
+      annotationType: STAMP,
+      bitmapUrl: url,
+      isSvg: false,
+      pageIndex: manager.currentPageIndex,
+      rect: editorRect(
+        [
+          Math.min(x1, x2),
+          Math.min(y1, y2),
+          Math.max(x1, x2),
+          Math.max(y1, y2),
+        ],
+        viewport.rotation,
+        signature.width * fit,
+        signature.height * fit
+      ),
+      rotation: viewport.rotation,
+    },
+  ]);
+  await manager.paste({
+    preventDefault: () => undefined,
+    clipboardData: { items: [], getData: () => data },
+  });
+  doc.defaultView?.focus();
+}
+
+function announce(text: string): void {
+  status.textContent = text;
+}
+
+function warn(text: string): void {
+  render();
+  showAlert(say('Mis firmas', 'My signatures'), text);
+}
+
+function render(): void {
+  strip.replaceChildren(
+    ...signatures.map((signature) => {
+      const button = element('button', 'np-sign');
+      button.type = 'button';
+      const label = `${say('Poner', 'Place')} «${signature.name}»`;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.append(thumbnail(signature));
+      button.addEventListener('click', () => {
+        // Sin esto el visor muestra la firma, pero la pierde al guardar.
+        if (typeof OffscreenCanvas === 'undefined') {
+          warn(
+            say(
+              'Este navegador es muy viejo para guardar firmas. Actualízalo o usa Chrome.',
+              'This browser is too old to save signatures. Update it or use Chrome.'
+            )
+          );
+          return;
+        }
+        button.disabled = true;
+        place(signature)
+          .then(() =>
+            announce(
+              say(
+                'Arrástrala a su lugar y estírala desde una esquina.',
+                'Drag it into place and resize it from a corner.'
+              )
+            )
+          )
+          .catch((error: unknown) => {
+            console.warn('No se pudo poner la firma:', error);
+            warn(
+              say(
+                'No se pudo poner la firma. Espera a que abra el documento e inténtalo otra vez.',
+                'The signature could not be placed. Wait for the document to open and try again.'
+              )
+            );
+          })
+          .finally(() => (button.disabled = false));
+      });
+      return button;
+    })
+  );
+  const manage = document.getElementById('np-signs-manage');
+  if (manage) manage.hidden = signatures.length === 0;
+  announce(
+    signatures.length === 0
+      ? say(
+          'Sube una foto de tu firma en papel blanco: se le quita el fondo y queda guardada aquí.',
+          'Upload a photo of your signature on white paper: the background is removed and it is kept here.'
+        )
+      : say('Toca una firma para ponerla.', 'Tap a signature to place it.')
+  );
+}
+
+async function load(): Promise<void> {
+  signatures = (
+    await withStore<Signature[]>('readonly', (store) => store.getAll())
+  ).sort((a, b) => a.at - b.at);
+  render();
+}
+
+function dialog(id: string, title: string): HTMLDialogElement {
+  document.getElementById(id)?.remove();
+  const box = element('dialog', 'np-dialog');
+  box.id = id;
+  const heading = element('h2', '', title);
+  heading.id = `${id}-title`;
+  box.setAttribute('aria-labelledby', heading.id);
+  box.append(heading);
+  box.addEventListener('close', () => box.remove());
+  document.body.append(box);
+  return box;
+}
+
+function textButton(label: string, className: string): HTMLButtonElement {
+  const button = element('button', className, label);
+  button.type = 'button';
+  return button;
+}
+
+/** Vista previa de la firma sin fondo, antes de guardarla. */
+function review(photo: Pixels, suggested: string): void {
+  const box = dialog('np-sign-new', say('Guardar firma', 'Save signature'));
+  const paper = element('div', 'np-sign-paper');
+  const missing = element(
+    'p',
+    'np-sign-missing',
+    say(
+      'No se ve ninguna firma. Mueve el control hacia «Conservar más».',
+      'No signature found. Move the slider towards “Keep more”.'
+    )
+  );
+
+  const cleaning = element('input');
+  cleaning.type = 'range';
+  cleaning.min = '0';
+  cleaning.max = '1';
+  cleaning.step = '0.05';
+  cleaning.value = '0.5';
+  const range = element('label', 'np-sign-range');
+  range.append(
+    element('span', '', say('Limpieza del papel', 'Paper cleanup')),
+    cleaning
+  );
+  const ends = element('span', 'np-sign-ends');
+  ends.append(
+    element('span', '', say('Conservar más', 'Keep more')),
+    element('span', '', say('Limpiar más', 'Clean more'))
+  );
+  range.append(ends);
+
+  const name = element('input', 'np-sign-name');
+  name.type = 'text';
+  name.maxLength = 40;
+  name.value = suggested;
+  const field = element('label', 'np-sign-field');
+  field.append(element('span', '', say('Nombre', 'Name')), name);
+
+  const keep = textButton(say('Guardar', 'Save'), 'np-btn');
+  const cancel = textButton(say('Cancelar', 'Cancel'), 'np-btn is-plain');
+  cancel.addEventListener('click', () => box.close());
+  const buttons = element('div', 'np-dialog-buttons');
+  buttons.append(cancel, keep);
+
+  const failed = element(
+    'p',
+    'np-sign-failed',
+    say(
+      'No se pudo guardar: el navegador no dio espacio. Inténtalo otra vez.',
+      'It was not saved: the browser gave no storage. Try again.'
+    )
+  );
+  failed.setAttribute('role', 'alert');
+  failed.hidden = true;
+
+  let cut: HTMLCanvasElement | null = null;
+  const draw = () => {
+    cut = cutSignature(photo, Number(cleaning.value));
+    paper.replaceChildren(cut ?? missing);
+    keep.disabled = !cut;
+  };
+  let pending = 0;
+  cleaning.addEventListener('input', () => {
+    window.clearTimeout(pending);
+    pending = window.setTimeout(draw, 80);
+  });
+  keep.addEventListener('click', () => {
+    if (!cut) return;
+    const canvas = cut;
+    keep.disabled = true;
+    toBlob(canvas)
+      .then(async (blob) => {
+        await save({
+          id: crypto.randomUUID(),
+          name: name.value.trim() || suggested,
+          width: canvas.width,
+          height: canvas.height,
+          png: await blob.arrayBuffer(),
+          at: Date.now(),
+        });
+        // Pide al navegador que no la borre para ganar espacio.
+        void navigator.storage?.persist?.().catch(() => false);
+        await load();
+        box.close();
+      })
+      .catch((error: unknown) => {
+        console.warn('No se pudo guardar la firma:', error);
+        keep.disabled = false;
+        failed.hidden = false;
+      });
+  });
+
+  box.append(paper, range, field, failed, buttons);
+  draw();
+  box.showModal();
+}
+
+function pickPhoto(): void {
+  const input = element('input');
+  input.type = 'file';
+  input.accept = 'image/*,.heic,.heif';
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    announce(say('Quitando el fondo…', 'Removing the background…'));
+    readPhoto(file)
+      .then((photo) => {
+        render();
+        review(photo, `${say('Firma', 'Signature')} ${signatures.length + 1}`);
+      })
+      .catch((error: unknown) => {
+        console.warn('No se pudo abrir la imagen:', error);
+        warn(
+          say(
+            'No se pudo abrir esa imagen. Prueba con una JPG o PNG.',
+            'That image could not be opened. Try a JPG or PNG.'
+          )
+        );
+      });
+  });
+  input.click();
+}
+
+function manageRow(signature: Signature, box: HTMLDialogElement): HTMLElement {
+  const row = element('li', 'np-sign-row');
+  const paper = element('span', 'np-sign-thumb');
+  paper.append(thumbnail(signature));
+
+  const name = element('input', 'np-sign-name');
+  name.type = 'text';
+  name.maxLength = 40;
+  name.value = signature.name;
+  name.setAttribute('aria-label', say('Nombre de la firma', 'Signature name'));
+  name.addEventListener('change', () => {
+    signature.name = name.value.trim() || signature.name;
+    name.value = signature.name;
+    void save(signature).then(load);
+  });
+
+  const download = iconButton(
+    'ph-download-simple',
+    say('Descargar copia', 'Download a copy')
+  );
+  download.addEventListener('click', () => {
+    const link = element('a');
+    link.href = thumbnail(signature).src;
+    link.download = `${signature.name.replace(/[\\/:*?"<>|]/g, '-')}.png`;
+    link.click();
+  });
+
+  const remove = iconButton('ph-trash', say('Borrar', 'Delete'));
+  const confirm = textButton(say('Borrar', 'Delete'), 'np-btn is-danger');
+  confirm.hidden = true;
+  remove.addEventListener('click', () => {
+    remove.hidden = true;
+    confirm.hidden = false;
+    confirm.focus();
+  });
+  confirm.addEventListener('blur', () => {
+    confirm.hidden = true;
+    remove.hidden = false;
+  });
+  confirm.addEventListener('click', () => {
+    void withStore('readwrite', (store) => store.delete(signature.id))
+      .then(load)
+      .then(() => {
+        row.remove();
+        if (signatures.length === 0) box.close();
+      });
+  });
+  row.append(paper, name, download, remove, confirm);
+  return row;
+}
+
+function manage(): void {
+  const box = dialog('np-sign-list', say('Mis firmas', 'My signatures'));
+  const list = element('ul', 'np-sign-rows');
+  list.append(...signatures.map((signature) => manageRow(signature, box)));
+  const done = textButton(say('Listo', 'Done'), 'np-btn');
+  done.addEventListener('click', () => box.close());
+  const buttons = element('div', 'np-dialog-buttons');
+  buttons.append(done);
+  box.append(
+    list,
+    element(
+      'p',
+      'np-dialog-version',
+      say(
+        'Quedan solo en este navegador. Descarga una copia para agregarlas en otro equipo o por si borras los datos de navegación.',
+        'They stay in this browser only. Download a copy to add them on another computer, or in case you clear your browsing data.'
+      )
+    ),
+    buttons
+  );
+  box.showModal();
+}
+
+/** Toma el control del visor apenas termina de cargar. */
+export function connectSignatures(frame: HTMLIFrameElement): void {
+  app = null;
+  manager = null;
+  frame.addEventListener('load', () => {
+    const viewer = (
+      frame.contentWindow as
+        | (Window & { PDFViewerApplication?: ViewerApp })
+        | null
+    )?.PDFViewerApplication;
+    if (!viewer?.eventBus) return;
+    app = viewer;
+    viewer.eventBus._on('annotationeditoruimanager', ({ uiManager }) => {
+      manager = uiManager ?? null;
+    });
+    // Las fotos se suben por «Mis firmas»: esta pestaña las calca de negro.
+    const style = element('style');
+    style.textContent =
+      '#addSignatureImageButton { display: none !important; }';
+    frame.contentDocument?.head.append(style);
+  });
+}
+
+/** Barra «Mis firmas», justo encima del visor. */
+export function initSignatures(viewer: Element): HTMLElement {
+  const bar = element('section', 'np-signs');
+  bar.id = 'np-signs';
+  bar.setAttribute('aria-label', say('Mis firmas', 'My signatures'));
+  const texts = element('div', 'np-signs-text');
+  status = element('p');
+  status.setAttribute('role', 'status');
+  texts.append(
+    element('strong', '', say('Mis firmas', 'My signatures')),
+    status
+  );
+  strip = element('div', 'np-signs-strip');
+  const add = textButton('', 'np-btn');
+  add.append(icon('ph-plus'), say('Agregar', 'Add'));
+  add.addEventListener('click', pickPhoto);
+  const edit = iconButton(
+    'ph-gear',
+    say('Administrar mis firmas', 'Manage my signatures')
+  );
+  edit.id = 'np-signs-manage';
+  edit.addEventListener('click', manage);
+  bar.append(texts, strip, edit, add);
+  viewer.before(bar);
+  render();
+  load().catch((error: unknown) =>
+    console.warn('No se pudieron leer las firmas:', error)
+  );
+  return bar;
+}

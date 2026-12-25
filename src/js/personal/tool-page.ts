@@ -1,6 +1,7 @@
 import { ACTIONS, isSpanish, labels, say } from './actions';
 import { currentPage, takeFiles } from './handoff';
 import { go, setPanelFiles } from './panel';
+import { connectSignatures, initSignatures } from './signatures';
 
 export const DOWNLOADED_EVENT = 'nuestro-pdf:downloaded';
 
@@ -143,12 +144,15 @@ function showViewer(): void {
     '#canvas-container-sign, #pdf-viewer-container, #stamp-viewer-container'
   );
   if (!viewer) return;
+  const signing = currentPage() === 'sign-pdf';
+  const top = signing ? initSignatures(viewer) : viewer;
   new MutationObserver((changes) => {
-    const opened = changes.some((change) =>
-      [...change.addedNodes].some((node) => node instanceof HTMLIFrameElement)
-    );
-    if (!opened) return;
-    requestAnimationFrame(() => viewer.scrollIntoView({ block: 'start' }));
+    const frame = changes
+      .flatMap((change) => [...change.addedNodes])
+      .find((node) => node instanceof HTMLIFrameElement);
+    if (!frame) return;
+    if (signing) connectSignatures(frame);
+    requestAnimationFrame(() => top.scrollIntoView({ block: 'start' }));
   }).observe(viewer, { childList: true });
 }
 
