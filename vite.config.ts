@@ -429,8 +429,12 @@ function languageRedirectPlugin(): Plugin {
               'data-language-redirect': '',
               'data-base': base,
               'data-languages': SUPPORTED_LANGUAGES.filter(
-                (lang) => lang !== 'en'
+                (lang) =>
+                  lang !== 'en' &&
+                  (!process.env.APP_LANGUAGES ||
+                    process.env.APP_LANGUAGES.split(',').includes(lang))
               ).join(','),
+              ...(process.env.APP_LANGUAGES ? { 'data-force-default': 'true' } : {}),
               'data-default-language':
                 process.env.VITE_DEFAULT_LANGUAGE || 'en',
             },
@@ -713,6 +717,7 @@ export default defineConfig(({ command }) => {
           brandName: process.env.VITE_BRAND_NAME || '',
           brandLogo: process.env.VITE_BRAND_LOGO || '',
           footerText: process.env.VITE_FOOTER_TEXT || '',
+          sourceUrl: process.env.VITE_SOURCE_URL || '',
           appVersion: process.env.npm_package_version || 'Unknown',
           showAds,
         },
@@ -735,6 +740,12 @@ export default defineConfig(({ command }) => {
     ],
     define: {
       __SIMPLE_MODE__: JSON.stringify(process.env.SIMPLE_MODE === 'true'),
+      __APP_LANGUAGES__: JSON.stringify(
+        (process.env.APP_LANGUAGES || '').split(',').filter(Boolean)
+      ),
+      __SPLIT_LARGE_FILES__: JSON.stringify(
+        command === 'build' && process.env.SPLIT_LARGE_FILES === 'true'
+      ),
       __DISABLE_GITHUB_STARS__: JSON.stringify(
         process.env.DISABLE_GITHUB_STARS === 'true'
       ),

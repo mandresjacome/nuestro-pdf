@@ -45,6 +45,11 @@
   var target = null;
   if (choice) {
     if (languages.indexOf(choice) !== -1) target = choice;
+  } else if (
+    script.getAttribute('data-force-default') === 'true' &&
+    languages.indexOf(fallback) !== -1
+  ) {
+    target = fallback;
   } else if ((rest === '' || rest === 'index.html') && !cameFromThisSite()) {
     target = detect();
   }

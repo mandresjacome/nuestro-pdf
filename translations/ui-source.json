@@ -9860,12 +9860,6 @@
     ],
     "fileCount": 1
   },
-  "{{brandName}} - {{title}}": {
-    "files": [
-      "main.ts"
-    ],
-    "fileCount": 1
-  },
   "{{count}} node": {
     "files": [
       "logic/pdf-workflow-page.ts"

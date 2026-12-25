@@ -1,0 +1,250 @@
+/* Aspecto propio. Los nombres «indigo» son los que usa BentoPDF. */
+:root {
+  --color-indigo-300: #8fe3d3;
+  --color-indigo-400: #5fcfbb;
+  --color-indigo-500: #17877a;
+  --color-indigo-600: #0f766e;
+  --color-indigo-700: #0b5f59;
+}
+body.lp {
+  --lp-accent: #0f766e;
+  --lp-accent-hover: #0b5f59;
+  --lp-accent-2: #5fcfbb;
+  --lp-accent-3: #8fe3d3;
+}
+#np-home {
+  max-width: 1040px;
+  margin: 0 auto 56px;
+}
+.np-drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 210px;
+  padding: 28px 20px;
+  text-align: center;
+  border: 2px dashed #5a5a5a;
+  border-radius: 18px;
+  background: #2a2a2a;
+  color: #b4b4b0;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.np-drop:hover,
+.np-drop.is-over,
+.np-drop:focus-within {
+  border-color: #5fcfbb;
+  background: #2b3331;
+}
+.np-drop > .ph {
+  font-size: 44px;
+  color: #8fe3d3;
+}
+.np-drop > strong {
+  font-size: 21px;
+  color: #fff;
+}
+.np-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.np-drop.has-files {
+  min-height: 0;
+  padding: 18px;
+  border-style: solid;
+}
+.np-files {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+.np-files li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 10px;
+  background: #383838;
+  color: #fff;
+  text-align: left;
+}
+.np-files .ph {
+  font-size: 22px;
+  color: #8fe3d3;
+}
+.np-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.np-size {
+  font-size: 14px;
+  color: #b4b4b0;
+  white-space: nowrap;
+}
+.np-remove {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.np-remove:hover {
+  background: #4a4a4a;
+}
+.np-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: #8fe3d3;
+  font-weight: 600;
+}
+.np-notice {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+}
+.np-notice[hidden] {
+  display: none;
+}
+.np-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+.np-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 16px;
+  border: 1px solid #444;
+  border-radius: 14px;
+  background: #2a2a2a;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.np-action:hover {
+  background: #333;
+  border-color: #5fcfbb;
+}
+.np-action > .ph {
+  flex: none;
+  font-size: 30px;
+  color: #8fe3d3;
+}
+.np-action strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #fff;
+}
+.np-action small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: #b4b4b0;
+}
+.np-action:focus-visible,
+.np-remove:focus-visible,
+#np-next button:focus-visible {
+  outline: 2px solid #8fe3d3;
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .np-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .np-action {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+  }
+  .np-drop {
+    min-height: 170px;
+  }
+}
+#np-next {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 52px 14px 18px;
+  border: 1px solid #5fcfbb;
+  border-radius: 14px;
+  background: #1f2b29;
+  color: #fff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  font-size: 15px;
+}
+#np-next p {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#np-next > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#np-next button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: #0f766e;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+#np-next button:hover {
+  background: #0b5f59;
+}
+#np-next .np-close {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 40px;
+  padding: 0;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+}
+/* Categorías cerradas: lista compacta. */
+.lp .category-group.collapsed {
+  margin-top: 0;
+}
+.lp .category-group.collapsed .category-header {
+  margin-bottom: 0;
+}
+#tool-grid {
+  row-gap: 8px !important;
+}

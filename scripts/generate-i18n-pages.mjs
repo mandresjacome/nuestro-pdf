@@ -22,7 +22,11 @@ const SITE_URL = (process.env.SITE_URL || 'https://www.bentopdf.com').replace(
 const BASE_PATH = (process.env.BASE_URL || '/').replace(/\/$/, '');
 
 const languages = fs.readdirSync(LOCALES_DIR).filter((file) => {
-  return fs.statSync(path.join(LOCALES_DIR, file)).isDirectory();
+  return (
+    fs.statSync(path.join(LOCALES_DIR, file)).isDirectory() &&
+    (!process.env.APP_LANGUAGES ||
+      process.env.APP_LANGUAGES.split(',').includes(file))
+  );
 });
 
 const OFFICIAL_DOCS_URL = 'https://www.bentopdf.com/docs';

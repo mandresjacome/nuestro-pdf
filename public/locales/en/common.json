@@ -383,8 +383,8 @@
     "failedToLoad": "Failed to load"
   },
   "simpleMode": {
-    "title": "PDF Tools",
-    "subtitle": "Select a tool to get started"
+    "title": "What are we doing with your PDF?",
+    "subtitle": "Drop the file and choose. Everything happens on your device; nothing is uploaded."
   },
   "disabledTool": {
     "title": "Tool Unavailable",

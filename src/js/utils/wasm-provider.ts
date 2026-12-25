@@ -16,6 +16,10 @@ const CDN_DEFAULTS: Record<WasmPackage, string> = {
 };
 
 function envOrDefault(envVar: string | undefined, fallback: string): string {
+  // La versión propia sirve los motores desde su misma dirección (/motores/).
+  if (envVar?.startsWith('/') && typeof location !== 'undefined') {
+    return location.origin + envVar;
+  }
   return envVar || fallback;
 }
 

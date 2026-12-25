@@ -80,6 +80,9 @@ export const downloadFile = (blob: Blob, filename: string): void => {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  window.dispatchEvent(
+    new CustomEvent('nuestro-pdf:downloaded', { detail: { blob, filename } })
+  );
 };
 
 export const readFileAsArrayBuffer = (

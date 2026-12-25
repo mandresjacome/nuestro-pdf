@@ -1,0 +1,151 @@
+// Ajustes finales de dist/: marca, páginas que sobran y archivos grandes.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const DIST = path.resolve('dist');
+const config = JSON.parse(fs.readFileSync('personal.config.json', 'utf8'));
+const MAX = 25 * 1024 * 1024; // límite por archivo de Cloudflare Pages
+const PART = 20 * 1024 * 1024;
+
+const walk = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : [full];
+  });
+
+// 1. Páginas comerciales de BentoPDF, idiomas sin usar y archivos sueltos.
+const REMOVE_PAGES = [
+  'about',
+  'contact',
+  'faq',
+  'privacy',
+  'terms',
+  'licensing',
+  'kura',
+  'hyper-compress',
+  'pdf-converter',
+  'pdf-editor',
+  'pdf-security',
+  'pdf-merge-split',
+];
+for (const base of [DIST, ...config.languages.map((l) => path.join(DIST, l))]) {
+  for (const page of REMOVE_PAGES) {
+    fs.rmSync(path.join(base, `${page}.html`), { force: true });
+  }
+  fs.rmSync(path.join(base, 'blog'), { recursive: true, force: true });
+}
+const locales = path.join(DIST, 'locales');
+for (const lang of fs.readdirSync(locales)) {
+  if (!config.languages.includes(lang) && lang !== 'en') {
+    fs.rmSync(path.join(locales, lang), { recursive: true });
+  }
+}
+fs.rmSync(path.join(DIST, 'CHANGELOG.md'), { force: true });
+fs.rmSync(path.join(DIST, 'funding.json'), { force: true });
+
+// 2. Nombre propio y fuera de los buscadores.
+for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
+  const html = fs
+    .readFileSync(file, 'utf8')
+    .replace(/\s*<link[^>]+rel="(?:canonical|alternate)"[^>]*>/g, '')
+    .replace(/\s*<meta[^>]+(?:property="og:|name="twitter:)[^>]*>/g, '')
+    .replace(/\s*<meta\s+name="(?:robots|author|keywords)"[^>]*>/g, '')
+    .replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+    .replace(/<title>([\s\S]*?)<\/title>/, (_, title) => {
+      const clean = title.replace(/\s*\|\s*BentoPDF\s*/, '').trim();
+      return `<title>${clean.replaceAll('BentoPDF', config.name)}</title>`;
+    })
+    .replace(
+      '</head>',
+      '  <meta name="robots" content="noindex, nofollow" />\n  </head>'
+    )
+    .replaceAll('/images/favicon.svg', '/images/nuestro-pdf.svg');
+  fs.writeFileSync(file, html);
+}
+fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+fs.rmSync(path.join(DIST, 'sitemap.xml'), { force: true });
+
+// 3. Instalable en el computador y en el celular.
+const manifestPath = path.join(DIST, 'site.webmanifest');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+Object.assign(manifest, {
+  name: config.name,
+  short_name: config.name,
+  description: 'Herramientas de PDF que trabajan en tu propio equipo',
+  lang: config.language,
+  start_url: `/${config.language}/`,
+  scope: '/',
+  theme_color: '#0f766e',
+  orientation: 'any',
+});
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+// 4. Motores de PDF y de lectura de escaneados, desde los paquetes oficiales.
+const copy = (from, to, filter) =>
+  fs.cpSync(path.join('node_modules', from), path.join(DIST, 'motores', to), {
+    recursive: true,
+    filter,
+  });
+for (const dir of ['dist', 'assets']) {
+  copy(`@bentopdf/pymupdf-wasm/${dir}`, `pymupdf/${dir}`);
+}
+copy('@bentopdf/gs-wasm/assets', 'ghostscript');
+copy(
+  'coherentpdf/dist/coherentpdf.browser.min.js',
+  'cpdf/coherentpdf.browser.min.js'
+);
+copy('tesseract.js/dist/worker.min.js', 'ocr/worker.min.js');
+copy('tesseract.js-core', 'ocr/core', (file) => {
+  const relative = path.relative('node_modules/tesseract.js-core', file);
+  return relative === '' || /^tesseract-core.*\.(js|wasm)$/.test(relative);
+});
+for (const lang of ['spa', 'eng']) {
+  copy(
+    `@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`,
+    `ocr/idiomas/${lang}.traineddata.gz`
+  );
+}
+copy(
+  '@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf',
+  'ocr/letras/NotoSans-Regular.ttf'
+);
+
+// Ya no hace falta permitir el servidor externo de los motores.
+const headersPath = path.join(DIST, '_headers');
+fs.writeFileSync(
+  headersPath,
+  fs
+    .readFileSync(headersPath, 'utf8')
+    .replace(
+      / https:\/\/(?:cdn\.jsdelivr\.net|rawcdn\.githack\.com)[^\s;]*/g,
+      ''
+    )
+);
+
+// Con 4 hilos el conversor de Office se queda pegado más seguido que con 8.
+const officePath = path.join(DIST, 'libreoffice-wasm/soffice.js');
+const office = fs.readFileSync(officePath, 'utf8');
+if (!office.includes('pthreadPoolSize=4;')) {
+  throw new Error('soffice.js cambió: revisa el número de hilos');
+}
+fs.writeFileSync(officePath, office.replace('pthreadPoolSize=4;', 'pthreadPoolSize=8;'));
+
+// 5. Archivos de más de 25 MiB, en partes.
+for (const file of walk(DIST)) {
+  const { size } = fs.statSync(file);
+  if (size <= MAX) continue;
+  if (!file.includes('libreoffice-wasm')) {
+    throw new Error(`${file} supera 25 MiB y nada lo vuelve a unir`);
+  }
+  const data = fs.readFileSync(file);
+  const parts = Math.ceil(size / PART);
+  for (let i = 0; i < parts; i += 1) {
+    fs.writeFileSync(
+      `${file}.part${i}`,
+      data.subarray(i * PART, (i + 1) * PART)
+    );
+  }
+  fs.writeFileSync(`${file}.parts.json`, JSON.stringify({ parts, size }));
+  fs.rmSync(file);
+}
+console.log(`Listo: ${walk(DIST).length} archivos en dist/`);

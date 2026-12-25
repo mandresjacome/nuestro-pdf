@@ -41,6 +41,7 @@
       href="/images/apple-touch-icon.png"
     />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <link href="src/css/styles.css" rel="stylesheet" />
     <link href="src/css/landing.css" rel="stylesheet" />
@@ -72,7 +73,7 @@
 
     <div id="app" class="min-h-screen container mx-auto p-4 md:p-8">
       <!-- Simple Mode Header -->
-      <div id="tools-header" class="text-center mb-12 pt-8">
+      <div id="tools-header" class="text-center mb-8 pt-4">
         <h1 class="text-3xl md:text-4xl font-bold text-white mb-3">
           <span data-i18n="simpleMode.title">PDF Tools</span>
         </h1>
@@ -80,6 +81,8 @@
           Select a tool to get started
         </p>
       </div>
+
+      <section id="np-home"></section>
 
       <div id="grid-view">
         <div class="mb-8 max-w-lg mx-auto">
@@ -239,8 +242,11 @@
               >
             </div>
             <p class="text-gray-400 text-sm">
-              {{#if footerText}}{{footerText}}{{else}}&copy; 2026 BentoPDF. All
-              rights reserved.{{/if}}
+              {{#if sourceUrl}}Hecho con BentoPDF &middot; Licencia AGPL-3.0
+              &middot;
+              <a href="{{sourceUrl}}" class="underline hover:text-white"
+                >Código fuente</a
+              >{{else}}&copy; 2026 BentoPDF. All rights reserved.{{/if}}
             </p>
             <p class="text-gray-500 text-xs mt-2">
               <span data-i18n="footer.version">Version</span>

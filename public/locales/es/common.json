@@ -383,8 +383,8 @@
     "failedToLoad": "Error al cargar"
   },
   "simpleMode": {
-    "title": "Herramientas PDF",
-    "subtitle": "Selecciona una herramienta para comenzar"
+    "title": "¿Qué hacemos con tu PDF?",
+    "subtitle": "Suelta el archivo y escoge. Todo se hace en tu equipo, nada se sube a internet."
   },
   "disabledTool": {
     "title": "Herramienta no disponible",
