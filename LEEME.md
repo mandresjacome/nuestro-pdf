@@ -11,6 +11,11 @@ Versión propia de [BentoPDF](https://github.com/alam00000/bentopdf) (2.8.12, co
 
 Lo propio está en `src/js/personal/`, `src/css/personal.css`, `scripts/build-personal.mjs` y `scripts/personal-postbuild.mjs`. El nombre y los idiomas se cambian en `personal.config.json`.
 
+No se incluyen las automatizaciones de GitHub de BentoPDF (`.github/workflows`), porque publican sus propias imágenes y páginas.
+
+## Traer mejoras de BentoPDF
+`git remote add upstream https://github.com/alam00000/bentopdf`, luego `git fetch upstream` y `git merge upstream/main`. Después se corren `npx vitest run` y `npm run build:personal`.
+
 ## Publicar en Cloudflare Pages
 - Comando de compilación: `npm run build:personal`
 - Carpeta de salida: `dist`
