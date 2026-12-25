@@ -6,7 +6,12 @@
 import { showAlert } from '../ui.js';
 import { say } from './actions';
 import { element, icon, iconButton } from './dom';
-import { cutSignature, readPhoto, type Pixels } from './signature-image';
+import {
+  cutSignature,
+  fitSignature,
+  readPhoto,
+  type Pixels,
+} from './signature-image';
 
 const DB_NAME = 'nuestro-pdf-firmas';
 const STORE = 'firmas';
@@ -118,27 +123,18 @@ function thumbnail(signature: Signature): HTMLImageElement {
   return image;
 }
 
-/**
- * El visor, al guardar, mezcla la imagen con blanco y además le aplica la
- * transparencia, así que los bordes salen el doble de claros. La raíz cuadrada
- * lo compensa: en el PDF queda el mismo trazo de la imagen original.
- */
+/** Puntos que ocupa la firma al entrar al documento. */
+function placedSize({ width, height }: Signature) {
+  const fit = Math.min(MAX_WIDTH / width, MAX_HEIGHT / height);
+  return { width: width * fit, height: height * fit };
+}
+
 async function stampUrl(signature: Signature): Promise<string> {
   const known = stamps.get(signature.id);
   if (known) return known;
   const image = thumbnail(signature);
   await image.decode();
-  const canvas = element('canvas');
-  canvas.width = signature.width;
-  canvas.height = signature.height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas no disponible');
-  context.drawImage(image, 0, 0);
-  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-  for (let i = 3; i < pixels.data.length; i += 4) {
-    pixels.data[i] = Math.sqrt(pixels.data[i] / 255) * 255;
-  }
-  context.putImageData(pixels, 0, 0);
+  const canvas = fitSignature(image, placedSize(signature).height);
   const url = URL.createObjectURL(await toBlob(canvas));
   stamps.set(signature.id, url);
   return url;
@@ -226,12 +222,9 @@ async function place(signature: Signature): Promise<void> {
   const { viewport } = page;
   const sheet = page.div.getBoundingClientRect();
   const view = app.pdfViewer.container.getBoundingClientRect();
-  const fit = Math.min(
-    MAX_WIDTH / signature.width,
-    MAX_HEIGHT / signature.height
-  );
-  const width = signature.width * fit * viewport.scale;
-  const height = signature.height * fit * viewport.scale;
+  const size = placedSize(signature);
+  const width = size.width * viewport.scale;
+  const height = size.height * viewport.scale;
   const middle = (from: number, to: number, origin: number, limit: number) =>
     Math.min(limit, Math.max(0, (from + to) / 2 - origin));
   const x = middle(
@@ -262,8 +255,8 @@ async function place(signature: Signature): Promise<void> {
           Math.max(y1, y2),
         ],
         viewport.rotation,
-        signature.width * fit,
-        signature.height * fit
+        size.width,
+        size.height
       ),
       rotation: viewport.rotation,
     },

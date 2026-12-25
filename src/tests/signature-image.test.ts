@@ -3,6 +3,7 @@ import {
   extractInk,
   inkBox,
   isTransparent,
+  strokeWidth,
   type Pixels,
 } from '../js/personal/signature-image';
 
@@ -53,6 +54,21 @@ describe('firma a partir de una foto', () => {
   it('no inventa una firma en una hoja en blanco', () => {
     const blank = photo([255, 255, 255]);
     expect(inkBox(extractInk(blank))).toBeNull();
+  });
+
+  it('mide el grosor del trazo', () => {
+    const line = (thick: number): Pixels => {
+      const data = new Uint8ClampedArray(200 * 40 * 4);
+      for (let y = 15; y < 15 + thick; y += 1) {
+        for (let x = 10; x < 190; x += 1) data[(y * 200 + x) * 4 + 3] = 255;
+      }
+      return { data, width: 200, height: 40 };
+    };
+    expect(strokeWidth(line(2))).toBeCloseTo(2, 0);
+    expect(strokeWidth(line(6))).toBeCloseTo(6, 0);
+    expect(
+      strokeWidth({ data: line(2).data.fill(0), width: 200, height: 40 })
+    ).toBe(0);
   });
 
   it('respeta las imágenes que ya vienen sin fondo', () => {

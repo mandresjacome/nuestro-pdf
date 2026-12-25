@@ -152,11 +152,35 @@ fs.writeFileSync(
     )
 );
 
-// Las copias guardadas en cada equipo conservan las cabeceras con que llegaron:
-// al cambiar las cabeceras hay que subir este número.
+// El visor guarda las imágenes sin fondo sobre blanco, y ese blanco destiñe las
+// firmas al verlas a tamaño normal. Se usa el color medio de la propia imagen.
+const pdfWorkerPath = path.join(DIST, 'pdfjs-viewer/pdf.worker.mjs');
+const pdfWorker = fs.readFileSync(pdfWorkerPath, 'utf8');
+const whiteFill = /(if \(hasAlpha\) \{\s*ctx\.fillStyle = )"white";/;
+if (!whiteFill.test(pdfWorker)) {
+  throw new Error('pdf.worker.mjs cambió: revisa el fondo de las firmas');
+}
+const meanColor = `(pixels => {
+        let red = 0, green = 0, blue = 0, total = 1;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const alpha = pixels[i + 3];
+          red += pixels[i] * alpha;
+          green += pixels[i + 1] * alpha;
+          blue += pixels[i + 2] * alpha;
+          total += alpha;
+        }
+        return \`rgb(\${Math.round(red / total)}, \${Math.round(green / total)}, \${Math.round(blue / total)})\`;
+      })(data);`;
+fs.writeFileSync(
+  pdfWorkerPath,
+  pdfWorker.replace(whiteFill, (_, start) => start + meanColor)
+);
+
+// Las copias guardadas en cada equipo conservan el contenido y las cabeceras con
+// que llegaron: al cambiar algo de aquí hay que subir este número.
 const workerPath = path.join(DIST, 'sw.js');
 const worker = fs.readFileSync(workerPath, 'utf8');
-const renewed = worker.replace(/'(bentopdf-v\d+)'/, "'$1-np2'");
+const renewed = worker.replace(/'(bentopdf-v\d+)'/, "'$1-np3'");
 if (renewed === worker) throw new Error('sw.js cambió: revisa CACHE_VERSION');
 fs.writeFileSync(workerPath, renewed);
 

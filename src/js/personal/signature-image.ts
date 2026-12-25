@@ -254,6 +254,60 @@ function shrink(source: HTMLCanvasElement, limit: number): HTMLCanvasElement {
   return current;
 }
 
+/** Resolución de la firma dentro del PDF, en puntos de imagen por punto. */
+const PER_POINT = 5;
+/** Trazo que se ve bien a tamaño normal, y lo máximo que se refuerza. */
+const GOOD_STROKE = 0.72 * PER_POINT;
+const MAX_BODY = 1.7;
+
+/** Grosor medio del trazo: el doble del área entre lo que mide su borde. */
+export function strokeWidth({ data, width, height }: Pixels): number {
+  const at = (x: number, y: number) =>
+    x < 0 || y < 0 || x >= width || y >= height
+      ? 0
+      : data[(y * width + x) * 4 + 3] / 255;
+  let area = 0;
+  let edge = 0;
+  for (let y = 0; y <= height; y += 1) {
+    for (let x = 0; x <= width; x += 1) {
+      const here = at(x, y);
+      area += here;
+      edge += Math.hypot(here - at(x - 1, y), here - at(x, y - 1));
+    }
+  }
+  return edge === 0 ? 0 : (2 * area) / edge;
+}
+
+/**
+ * Prepara la firma para el tamaño con que entra al documento. Con más puntos
+ * de los necesarios los lectores de PDF se saltan parte del trazo y se ve
+ * pálido y cortado; además refuerza un poco los trazos muy finos.
+ */
+export function fitSignature(
+  image: HTMLImageElement,
+  heightInPoints: number
+): HTMLCanvasElement {
+  const full = canvasOf(image.naturalWidth, image.naturalHeight);
+  full.context.drawImage(image, 0, 0);
+  const longest = Math.max(1, image.naturalWidth / image.naturalHeight);
+  const small = shrink(full.canvas, heightInPoints * PER_POINT * longest);
+  const { width, height } = small;
+  const pixels = (
+    small.getContext('2d') as CanvasRenderingContext2D
+  ).getImageData(0, 0, width, height);
+  const body = clamp(
+    GOOD_STROKE / Math.max(0.1, strokeWidth(pixels)),
+    1,
+    MAX_BODY
+  );
+  for (let i = 3; i < pixels.data.length; i += 4) {
+    pixels.data[i] = (1 - (1 - pixels.data[i] / 255) ** body) * 255;
+  }
+  const { canvas, context } = canvasOf(width, height);
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 /** Abre la foto (también las HEIC del iPhone) al tamaño de trabajo. */
 export async function readPhoto(file: File): Promise<Pixels> {
   let image = file;
