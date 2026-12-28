@@ -186,12 +186,6 @@
     ],
     "fileCount": 1
   },
-  "A new version of BentoPDF is available. Reload to update?": {
-    "files": [
-      "sw-register.ts"
-    ],
-    "fileCount": 1
-  },
   "A single PDF file": {
     "files": [
       "ui.ts"

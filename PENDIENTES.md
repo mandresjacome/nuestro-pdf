@@ -11,13 +11,14 @@ Al 28 de diciembre de 2026, sobre BentoPDF 2.8.12 (la última publicada en esa f
 - Ícono propio con la etiqueta «PDF». En Windows, la portada ofrece un archivo que se lo pone a los PDF (`public/windows`).
 - Archivos recientes en la portada. En Chrome y Edge de computador abren la versión actual del archivo; donde el navegador no da ese acceso se guarda una copia, de hasta 60 MB, y la tarjeta dice «Copia».
 - Guardar en el archivo original, con pregunta antes de reemplazarlo. Funciona en Chrome y Edge de computador; en los demás se descarga una copia.
+- Campanita junto al botón de claro y oscuro cuando se publica otra versión con la ventana abierta. Revisa cada media hora y nunca recarga sola.
 - Pie de página con autoría; la licencia, el código y BentoPDF quedan en «Licencia y código».
 
 No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
 
 ## Comprobar en equipos reales
 
-- [ ] Mac: instalarla desde Chrome o Edge y ver qué ícono muestran los archivos PDF.
+- [ ] Mac: instalarla desde Chrome o Edge, dejarla como predeterminada (Finder, «Obtener información», «Abrir con», «Cambiar todo») y ver qué ícono muestran los archivos PDF.
 - [ ] Guardar en el original dentro de una carpeta de OneDrive o Google Drive, y abrirlo después en el otro equipo. En una carpeta normal de Windows ya se comprobó en Chrome.
 - [ ] Imprimir en una impresora de verdad. Solo se ha comprobado el PDF que se envía a imprimir.
 - [ ] Safari y celular: abrir, buscar, firmar, descargar y volver a abrir desde los recientes.

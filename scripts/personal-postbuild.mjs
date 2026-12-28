@@ -1,4 +1,5 @@
 // Ajustes finales de dist/: marca, páginas que sobran y archivos grandes.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -245,5 +246,25 @@ for (const file of walk(DIST)) {
   }
   fs.writeFileSync(`${file}.parts.json`, JSON.stringify({ parts, size }));
   fs.rmSync(file);
+}
+
+// 6. Huella de esta versión. La campanita compara la de la página abierta con la
+// publicada; si no cambia ningún archivo, la huella es la misma y no avisa.
+const hash = crypto.createHash('sha256');
+for (const file of walk(DIST).sort()) {
+  hash.update(path.relative(DIST, file).replaceAll('\\', '/'));
+  hash.update(fs.readFileSync(file));
+}
+const version = hash.digest('hex').slice(0, 12);
+fs.writeFileSync(path.join(DIST, 'version.txt'), version);
+for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
+  const html = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(
+    file,
+    html.replace(
+      '</head>',
+      `  <meta name="np-version" content="${version}" />\n  </head>`
+    )
+  );
 }
 console.log(`Listo: ${walk(DIST).length} archivos en dist/`);

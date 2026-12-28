@@ -268,8 +268,25 @@ html body.lp {
 body:has(#np-home):not(.np-reading) .np-tabs {
   display: none;
 }
-#np-theme {
+#np-theme,
+#np-update {
   margin-left: auto;
+}
+#np-update:not([hidden]) + #np-theme {
+  margin-left: 0;
+}
+#np-update {
+  position: relative;
+}
+#np-update::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--np-accent);
 }
 :root[data-theme='dark'] #np-theme .ph-moon,
 :root[data-theme='light'] #np-theme .ph-sun {
@@ -285,6 +302,9 @@ body:has(#np-home):not(.np-reading) .np-tabs {
   color: var(--np-ink-2);
   font-size: 21px;
   cursor: pointer;
+}
+.np-icon-btn[hidden] {
+  display: none;
 }
 .np-icon-btn:hover {
   background: var(--np-raised);
