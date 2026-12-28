@@ -4,7 +4,8 @@
 
 ## Qué tiene
 
-- **Herramientas a la izquierda y documento al centro.** Se abre un PDF, se ve y se escoge qué hacer.
+- **Herramientas por categoría.** En el inicio salen arriba, en columnas; con un documento abierto, cada categoría de la barra superior muestra las suyas al lado.
+- **Visor de PDF.** Permite leer, buscar, copiar texto e imprimir. Instalada desde Chrome o Edge en el computador, se puede escoger como programa predeterminado para abrir los PDF.
 - **El archivo pasa de una herramienta a otra** sin volver a cargarlo.
 - **Modo claro y oscuro.** Sigue al del equipo y se cambia con un botón.
 - **Computador y celular.** Se puede instalar como aplicación.
@@ -12,7 +13,17 @@
 - **Español por defecto**, y también inglés.
 - **Más de 100 herramientas**, con los motores incluidos y lectura de escaneados en español e inglés.
 
-## Usarlo en el computador
+## Instalarlo
+
+Se abre [nuestro-pdf.pages.dev](https://nuestro-pdf.pages.dev/es/) y se instala desde el navegador.
+
+- **Windows:** descargar el proyecto (botón «Code», «Download ZIP»), descomprimirlo y abrir `instalar.cmd` en [`extras/windows`](extras/windows). Guía la instalación en Chrome o Edge y les pone el icono a los archivos PDF.
+- **Mac:** usar Chrome o Edge. Desde Safari también se puede instalar, pero no abre los PDF con doble clic.
+- **Celular:** en el menú del navegador, «Instalar aplicación» o «Agregar a inicio».
+
+Los cambios se descargan como una copia; el archivo original no se modifica.
+
+## Trabajar en el código
 
 Se necesita Node 22.
 
@@ -30,6 +41,9 @@ El nombre, el mensaje del pie de página y los idiomas están en [`personal.conf
 | Qué                                              | Dónde                                                           |
 | ------------------------------------------------ | --------------------------------------------------------------- |
 | Portada, panel, vista del documento              | `src/js/personal/`                                              |
+| Herramientas de cada categoría                   | `src/js/personal/actions.ts` y `more-tools.ts`                  |
+| Icono de la aplicación                           | `public/images/icono/`                                          |
+| Instalador e icono de los archivos en Windows    | `extras/windows/`                                               |
 | Colores y distribución                           | `src/css/personal.css`                                          |
 | Barra superior y pie de página                   | `src/partials/navbar-simple.html` y `footer-simple.html`        |
 | Tema claro y oscuro en las pantallas de BentoPDF | `scripts/vite-personal.mjs`                                     |
@@ -51,7 +65,11 @@ git merge v2.9.0                                                 # la versión q
 npm ci && npx vitest run && npm run build:personal
 ```
 
-Si todo pasa, se une `actualizar` a `main`. Los conflictos más probables están en este README, `simple-index.html`, `vite.config.ts` y `package-lock.json`.
+Si la versión trae herramientas nuevas, una prueba avisa para ponerlas en su categoría. Si todo pasa, se une `actualizar` a `main`. Los conflictos más probables están en este README, `simple-index.html`, `vite.config.ts` y `package-lock.json`.
+
+## Pendientes
+
+Lo que falta por comprobar o decidir está en [`PENDIENTES.md`](PENDIENTES.md).
 
 ## Licencia
 
