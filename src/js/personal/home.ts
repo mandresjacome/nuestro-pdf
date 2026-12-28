@@ -18,6 +18,13 @@ const formatSize = (bytes: number): string =>
     ? `${(bytes / 1024 / 1024).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 })} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
+/** Solo existe en Chrome y Edge de computador, con la app instalada. */
+interface LaunchQueue {
+  setConsumer(
+    consumer: (launch: { files?: readonly FileSystemFileHandle[] }) => void
+  ): void;
+}
+
 const touch = window.matchMedia('(hover: none)').matches;
 
 export async function initHome(root: HTMLElement): Promise<void> {
@@ -280,4 +287,18 @@ export async function initHome(root: HTMLElement): Promise<void> {
   } catch (error) {
     console.warn('No se pudo leer el archivo pendiente:', error);
   }
+
+  // Doble clic en un PDF del equipo, con la app como programa para abrirlo.
+  const { launchQueue } = window as Window & { launchQueue?: LaunchQueue };
+  launchQueue?.setConsumer((launch) => {
+    if (!launch.files?.length) return;
+    Promise.all(launch.files.map((handle) => handle.getFile()))
+      .then((opened) => {
+        files = [];
+        add(opened);
+      })
+      .catch((error: unknown) =>
+        console.warn('No se pudo abrir el archivo del equipo:', error)
+      );
+  });
 }

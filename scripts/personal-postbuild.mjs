@@ -90,6 +90,14 @@ Object.assign(manifest, {
   scope: '/',
   theme_color: '#0f766e',
   orientation: 'any',
+  // Ya instalada, el sistema la ofrece para abrir los PDF: uno por ventana.
+  file_handlers: [
+    {
+      action: `/${config.language}/`,
+      accept: { 'application/pdf': ['.pdf'] },
+      launch_type: 'multiple-clients',
+    },
+  ],
 });
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
