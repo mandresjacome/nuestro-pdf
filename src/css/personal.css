@@ -1439,6 +1439,18 @@ body.lp #tool-grid:not(.compact-mode) .tool-card h3 {
 .np-dialog p {
   margin: 12px 0;
 }
+.np-save-warning {
+  color: var(--np-red);
+}
+.np-save-warning:empty {
+  display: none;
+}
+#np-save p {
+  overflow-wrap: anywhere;
+}
+#np-save .np-dialog-buttons {
+  flex-wrap: wrap;
+}
 .np-dialog a {
   display: inline !important; /* main.ts esconde el enlace a BentoPDF */
   color: var(--np-accent-text);

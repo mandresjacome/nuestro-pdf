@@ -1,10 +1,21 @@
 import { ACTIONS, isSpanish, labels, say } from './actions';
 import { currentPage, takeFiles } from './handoff';
+import { handleOf, hasOwnPicker, linkHandle, pickFiles } from './handles';
 import { go, setPanelFiles } from './panel';
 import { droppedHandles, remember } from './recent';
+import { askToSave, captureViewer, findOriginal, trackOpened } from './save';
 import { connectSignatures, initSignatures } from './signatures';
+import { t, trText } from '../i18n/i18n';
+import { downloadFile } from '../utils/helpers';
 
 export const DOWNLOADED_EVENT = 'nuestro-pdf:downloaded';
+/** Sale antes de descargar; quien lo cancela se encarga del resultado. */
+const RESULT_EVENT = 'nuestro-pdf:result';
+
+interface Result {
+  blob: Blob;
+  filename: string;
+}
 
 /** Cumple el atributo «accept» del selector de archivos. */
 function accepted(file: File, accept: string): boolean {
@@ -44,6 +55,10 @@ function give(input: HTMLInputElement, files: File[]): void {
   const transfer = new DataTransfer();
   files.forEach((file) => transfer.items.add(file));
   input.files = transfer.files;
+  // El navegador puede entregar otros objetos para los mismos archivos.
+  [...input.files].forEach((file, index) =>
+    linkHandle(file, handleOf(files[index]))
+  );
   giving = true;
   input.dispatchEvent(new Event('change', { bubbles: true }));
   giving = false;
@@ -56,7 +71,13 @@ async function receive(): Promise<void> {
     .map((file) =>
       file.type || !file.name.toLowerCase().endsWith('.pdf')
         ? file
-        : new File([file], file.name, { type: 'application/pdf' })
+        : linkHandle(
+            new File([file], file.name, {
+              type: 'application/pdf',
+              lastModified: file.lastModified,
+            }),
+            handleOf(file)
+          )
     )
     .filter((file) => accepted(file, input.accept));
   if (files.length === 0) return;
@@ -67,18 +88,27 @@ async function receive(): Promise<void> {
 
 const NEXT = ['compress-pdf', 'sign-pdf', 'merge-pdf', 'protect-pdf'];
 
-function offerNext(blob: Blob, filename: string): void {
+function offerNext(file: File, saved = false): void {
   document.getElementById('np-next')?.remove();
-  const file = new File([blob], filename, { type: 'application/pdf' });
   const bar = document.createElement('div');
   bar.id = 'np-next';
   bar.setAttribute('role', 'status');
   const text = document.createElement('p');
   const name = document.createElement('strong');
-  name.textContent = filename;
+  name.textContent = file.name;
   text.append(
     name,
-    ` ${say('se descargó. ¿Seguimos con él?', 'was downloaded. Keep going with it?')}`
+    ` ${
+      saved
+        ? say(
+            'quedó guardado. ¿Seguimos con él?',
+            'was saved. Keep going with it?'
+          )
+        : say(
+            'se descargó. ¿Seguimos con él?',
+            'was downloaded. Keep going with it?'
+          )
+    }`
   );
 
   const buttons = document.createElement('div');
@@ -107,6 +137,106 @@ function offerNext(blob: Blob, filename: string): void {
   close.addEventListener('click', () => bar.remove());
   bar.append(text, buttons, close);
   document.body.append(bar);
+}
+
+function finish(file: File, saved = false): void {
+  offerNext(file, saved);
+  setPanelFiles([file]);
+}
+
+/** El aviso de la herramienta dice que se descargó: ya guardado, sobra. */
+function acceptSuccess(): void {
+  const title = document.getElementById('alert-title')?.textContent;
+  const alert = document.getElementById('alert-modal');
+  if (!alert || alert.classList.contains('hidden')) return;
+  if (title === trText('Success') || title === t('common.success')) {
+    document.getElementById('alert-ok')?.click();
+  }
+}
+
+/** Mientras se pregunta por un resultado, los demás se descargan. */
+let asking = false;
+
+/** Ofrece guardar en el original. Devuelve falso si solo se puede descargar. */
+function keep({ blob, filename }: Result, download: () => void): boolean {
+  if (asking || !filename.toLowerCase().endsWith('.pdf')) return false;
+  const original = findOriginal();
+  if (!original) return false;
+  asking = true;
+  askToSave(original, blob)
+    .catch((error: unknown): undefined => {
+      console.warn('No se pudo ofrecer guardar en el original:', error);
+    })
+    .then((saved) => {
+      asking = false;
+      if (!saved) {
+        download();
+        return;
+      }
+      acceptSuccess();
+      finish(saved, true);
+      void remember([saved]);
+    })
+    .catch((error: unknown) => console.warn(error));
+  return true;
+}
+
+function initSaving(): void {
+  let direct = false;
+  window.addEventListener(RESULT_EVENT, (event) => {
+    if (direct) return;
+    const result = (event as CustomEvent<Result>).detail;
+    const download = (): void => {
+      direct = true;
+      downloadFile(result.blob, result.filename);
+      direct = false;
+    };
+    if (keep(result, download)) event.preventDefault();
+  });
+  // Todo lo que se abra cuenta, aunque sea por un botón propio de la
+  // herramienta: así se nota si hay dos archivos con el mismo nombre.
+  document.addEventListener(
+    'change',
+    (event) => {
+      const { files } = event.target as HTMLInputElement;
+      if (files) trackOpened([...files]);
+    },
+    true
+  );
+  window.addEventListener(
+    'drop',
+    (event) => trackOpened([...(event.dataTransfer?.files ?? [])]),
+    true
+  );
+  // El selector de siempre no da acceso al archivo; el del navegador sí.
+  document.addEventListener(
+    'click',
+    (event) => {
+      const input = event.target as HTMLInputElement;
+      if (
+        !input.matches?.(PICKER) ||
+        input.accept !== 'application/pdf' ||
+        !hasOwnPicker()
+      ) {
+        return;
+      }
+      event.preventDefault();
+      pickFiles({
+        multiple: input.multiple,
+        types: [{ accept: { 'application/pdf': ['.pdf'] } }],
+      })
+        .then((files) => {
+          if (files.length === 0) return;
+          give(input, files);
+          void remember(files);
+        })
+        .catch((error: unknown) => {
+          console.warn('No se pudo usar el selector del navegador:', error);
+          input.click();
+        });
+    },
+    true
+  );
 }
 
 /** Al leer un escaneado, deja marcado el idioma de la app si no hay otro. */
@@ -177,11 +307,16 @@ function showViewer(): void {
       .find((node) => node instanceof HTMLIFrameElement);
     if (!frame) return;
     if (signing) connectSignatures(frame);
+    captureViewer(frame, (blob, download) => {
+      const filename = 'documento.pdf';
+      if (!keep({ blob, filename }, download)) download();
+    });
     requestAnimationFrame(() => top.scrollIntoView({ block: 'start' }));
   }).observe(viewer, { childList: true });
 }
 
 export function initToolPage(): void {
+  initSaving();
   followFiles();
   showViewer();
   if (currentPage() === 'sign-pdf') {
@@ -194,12 +329,9 @@ export function initToolPage(): void {
   }
   if (currentPage() === 'ocr-pdf') preselectOcrLanguage();
   window.addEventListener(DOWNLOADED_EVENT, (event) => {
-    const { blob, filename } = (
-      event as CustomEvent<{ blob: Blob; filename: string }>
-    ).detail;
+    const { blob, filename } = (event as CustomEvent<Result>).detail;
     if (!filename.toLowerCase().endsWith('.pdf')) return;
-    offerNext(blob, filename);
-    setPanelFiles([new File([blob], filename, { type: 'application/pdf' })]);
+    finish(new File([blob], filename, { type: 'application/pdf' }));
   });
   const start = (): void => {
     window.setTimeout(() => {

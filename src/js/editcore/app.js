@@ -13,6 +13,7 @@ window.addEventListener('unhandledrejection', (e) => {
     'UNHANDLED: ' +
     ((e.reason && (e.reason.stack || e.reason.message)) || e.reason);
 });
+import { downloadFile } from '../utils/helpers';
 import { PdfEngine, OBJ } from './core.js';
 import { applyTagSurgery } from './tagsurgery.js';
 import { pageHasPatternFill, protectPatternArtwork } from './shadingsurgery.js';
@@ -9357,16 +9358,7 @@ async function saveFile() {
     console.warn('tag surgery skipped:', e);
   }
   const blob = new Blob([bytes], { type: 'application/pdf' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = state.fileName;
-  a.click();
-  URL.revokeObjectURL(a.href);
-  window.dispatchEvent(
-    new CustomEvent('nuestro-pdf:downloaded', {
-      detail: { blob, filename: state.fileName },
-    })
-  );
+  downloadFile(blob, state.fileName);
   state.dirty = false;
   const savedKb = (bytes.length / 1024) | 0;
   if (onSaved) onSaved(savedKb, state.fileName);

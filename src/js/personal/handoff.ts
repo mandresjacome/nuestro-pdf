@@ -1,3 +1,5 @@
+import { type FileHandle, handleOf, linkHandle } from './handles';
+
 /**
  * Paso de archivos entre pantallas.
  * Los archivos se guardan un momento en IndexedDB, dentro del propio navegador,
@@ -22,6 +24,8 @@ interface StoredFile {
   type: string;
   lastModified: number;
   data: ArrayBuffer;
+  /** Para poder guardar encima del original en la siguiente pantalla. */
+  handle?: FileHandle;
 }
 
 interface StoredFiles {
@@ -74,6 +78,7 @@ export async function sendFiles(files: File[], target: string): Promise<void> {
         type: file.type,
         lastModified: file.lastModified,
         data: await file.arrayBuffer(),
+        handle: handleOf(file),
       }))
     ),
   };
@@ -105,9 +110,8 @@ export async function takeFiles(): Promise<File[]> {
   );
   await clearFiles();
   if (stored?.id !== marker.id) return [];
-  return stored.files.map(
-    ({ name, type, lastModified, data }) =>
-      new File([data], name, { type, lastModified })
+  return stored.files.map(({ name, type, lastModified, data, handle }) =>
+    linkHandle(new File([data], name, { type, lastModified }), handle)
   );
 }
 

@@ -72,6 +72,11 @@ export const formatBytes = (bytes: number, decimals = 1) => {
 };
 
 export const downloadFile = (blob: Blob, filename: string): void => {
+  const result = new CustomEvent('nuestro-pdf:result', {
+    cancelable: true,
+    detail: { blob, filename },
+  });
+  if (!window.dispatchEvent(result)) return;
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

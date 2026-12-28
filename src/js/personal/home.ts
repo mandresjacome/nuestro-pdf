@@ -11,10 +11,10 @@ import {
   type Action,
 } from './actions';
 import { element, icon, iconButton } from './dom';
+import { hasOwnPicker, pickFiles } from './handles';
 import { clearFiles, takeFiles } from './handoff';
 import { go, isPlainClick, setPanelFiles, toolLink } from './panel';
 import {
-  type FileHandle,
   type Recent,
   droppedHandles,
   forget,
@@ -129,7 +129,7 @@ export async function initHome(root: HTMLElement): Promise<void> {
   async function reopen(item: Recent): Promise<void> {
     try {
       const file = await openRecent(item);
-      add([file], [item.handle]);
+      add([file]);
     } catch (error) {
       const reason = error instanceof DOMException ? error.name : '';
       if (reason === 'NotFoundError') {
@@ -390,24 +390,15 @@ export async function initHome(root: HTMLElement): Promise<void> {
 
   // Con el selector propio de Chrome y Edge queda el acceso al archivo, y los
   // recientes abren su versión actual. En los demás sale el de siempre.
-  const { showOpenFilePicker } = window as Window & {
-    showOpenFilePicker?(options: { multiple: true }): Promise<FileHandle[]>;
-  };
-  let ownPicker = !touch && showOpenFilePicker !== undefined;
   input.addEventListener('click', (event) => {
-    if (!ownPicker || !showOpenFilePicker) return;
+    if (!hasOwnPicker()) return;
     event.preventDefault();
-    showOpenFilePicker
-      .call(window, { multiple: true })
-      .then(async (handles: FileHandle[]) =>
-        add(await Promise.all(handles.map((h) => h.getFile())), handles)
-      )
+    pickFiles({ multiple: true })
+      .then((picked) => {
+        if (picked.length > 0) add(picked);
+      })
       .catch((error: unknown) => {
-        // Cerrar el selector sin escoger nada no es un error.
-        if (error instanceof DOMException && error.name === 'AbortError')
-          return;
         console.warn('No se pudo usar el selector del navegador:', error);
-        ownPicker = false;
         input.click();
       });
   });

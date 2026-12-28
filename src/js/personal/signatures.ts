@@ -5,7 +5,7 @@
  */
 import { showAlert } from '../ui.js';
 import { say } from './actions';
-import { element, icon, iconButton } from './dom';
+import { dialog, element, icon, iconButton, textButton } from './dom';
 import {
   cutSignature,
   fitSignature,
@@ -405,25 +405,6 @@ async function load(): Promise<void> {
     await withStore<Signature[]>('readonly', (store) => store.getAll())
   ).sort((a, b) => a.at - b.at);
   render();
-}
-
-function dialog(id: string, title: string): HTMLDialogElement {
-  document.getElementById(id)?.remove();
-  const box = element('dialog', 'np-dialog');
-  box.id = id;
-  const heading = element('h2', '', title);
-  heading.id = `${id}-title`;
-  box.setAttribute('aria-labelledby', heading.id);
-  box.append(heading);
-  box.addEventListener('close', () => box.remove());
-  document.body.append(box);
-  return box;
-}
-
-function textButton(label: string, className: string): HTMLButtonElement {
-  const button = element('button', className, label);
-  button.type = 'button';
-  return button;
 }
 
 /** Vista previa de la firma sin fondo, antes de guardarla. */

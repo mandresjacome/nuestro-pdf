@@ -8,6 +8,7 @@
 - **Visor de PDF.** Permite leer, buscar, copiar texto e imprimir. Instalada desde Chrome o Edge en el computador, se puede escoger como programa predeterminado para abrir los PDF.
 - **Archivos recientes.** El inicio muestra los últimos seis (tres en el celular). La lista queda solo en ese navegador y se puede borrar.
 - **El archivo pasa de una herramienta a otra** sin volver a cargarlo.
+- **Guardar en el original.** En Chrome y Edge de computador, las herramientas que cambian un PDF preguntan si se guarda en el mismo archivo o se descarga una copia.
 - **Modo claro y oscuro.** Sigue al del equipo y se cambia con un botón.
 - **Computador y celular.** Se puede instalar como aplicación.
 - **Documentos grandes.** La vista lee el archivo por partes y solo dibuja las páginas visibles.
@@ -22,7 +23,7 @@ Se abre [nuestro-pdf.pages.dev](https://nuestro-pdf.pages.dev/es/) y se instala 
 - **Mac:** usar Chrome o Edge. Desde Safari también se puede instalar, pero no abre los PDF con doble clic.
 - **Celular:** en el menú del navegador, «Instalar aplicación» o «Agregar a inicio».
 
-Los cambios se descargan como una copia; el archivo original no se modifica.
+El archivo original solo se modifica si se escoge «Guardar en el original». En Safari y en el celular, los cambios siempre se descargan como una copia.
 
 ## Trabajar en el código
 
@@ -43,6 +44,7 @@ El nombre, el pie de página con su enlace y los idiomas están en [`personal.co
 | ------------------------------------------------ | --------------------------------------------------------------- |
 | Portada, panel, vista del documento              | `src/js/personal/`                                              |
 | Herramientas de cada categoría                   | `src/js/personal/actions.ts` y `more-tools.ts`                  |
+| Guardar en el archivo original                   | `src/js/personal/save.ts` y `losses.ts`                         |
 | Icono de la aplicación                           | `public/images/icono/`                                          |
 | Instalador e icono de los archivos en Windows    | `extras/windows/`                                               |
 | Colores y distribución                           | `src/css/personal.css`                                          |

@@ -10,6 +10,7 @@ Al 28 de diciembre de 2026, sobre BentoPDF 2.8.12 (la última publicada en esa f
 - Abre los PDF con doble clic cuando está instalada desde Chrome o Edge en el computador.
 - Icono propio con la etiqueta «PDF» e instalador para Windows en `extras/windows`.
 - Archivos recientes en la portada. En Chrome y Edge de computador abren la versión actual del archivo; donde el navegador no da ese acceso se guarda una copia, de hasta 60 MB, y la tarjeta dice «Copia».
+- Guardar en el archivo original, con pregunta antes de reemplazarlo. Funciona en Chrome y Edge de computador; en los demás se descarga una copia.
 - Pie de página con autoría; la licencia, el código y BentoPDF quedan en «Licencia y código».
 
 No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
@@ -18,6 +19,7 @@ No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
 
 - [ ] `instalar.cmd` en un Windows que no tenga la aplicación. Solo se ha probado simulando la instalación.
 - [ ] Mac: instalarla desde Chrome o Edge y ver qué icono muestran los archivos PDF.
+- [ ] Guardar en el original dentro de una carpeta de OneDrive o Google Drive, y abrirlo después en el otro equipo. En una carpeta normal de Windows ya se comprobó en Chrome.
 - [ ] Imprimir en una impresora de verdad. Solo se ha comprobado el PDF que se envía a imprimir.
 - [ ] Safari y celular: abrir, buscar, firmar, descargar y volver a abrir desde los recientes.
 - [ ] Resultado final de cada herramienta: se comprobó que 84 reciben el archivo abierto, no lo que entrega cada una.
@@ -28,6 +30,8 @@ No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
 - Si cambia un archivo que conserva su nombre, subir el sufijo `-np3` de `CACHE_VERSION` en `scripts/personal-postbuild.mjs`. Sin eso, los equipos siguen usando la copia guardada.
 - Para rediseñar el icono, usar otra carpeta en vez de `public/images/icono/`: Chrome solo lo renueva en las aplicaciones instaladas si cambia la dirección.
 - Chrome en Windows no les pone icono a los archivos de una aplicación web; por eso existe el instalador.
+- «Guardar en el original» solo sale en las herramientas de la lista `SAVEABLE` (`src/js/personal/save.ts`) y si no hay duda de cuál es el archivo. No sale con varios archivos abiertos, ni si dentro del visor se abrió otro PDF. «Agregar sellos» descarga por su cuenta y siempre deja una copia; «Reparar PDF» quedó por fuera a propósito, para no reemplazar un archivo dañado.
+- Algunas herramientas de BentoPDF, como «Rotar», pierden los campos, marcadores o adjuntos. Al reemplazar el original, la ventana lo avisa.
 - Pruebas: `npx vitest run --testTimeout=60000`. Con el equipo ocupado, `ui-text-i18n` puede pasarse del tiempo normal. En Windows, entrar a la carpeta con `C:` en mayúscula.
 - Al traer una versión de BentoPDF, Git puede preguntar por archivos que aquí se borraron, y los nuevos de esas carpetas vuelven a aparecer: se dejan borrados. Después del `git merge`, este comando los quita todos:
 
@@ -86,14 +90,3 @@ Revisado el 28 de diciembre de 2026. Solo hacerlo si de verdad se necesita.
 - HTML a PDF
 - Traducir y resumir (de pago allá)
 - Pedir firmas a otras personas
-
-## Guardar sobre el mismo archivo
-
-En espera: hacerlo solo si, después de usarla un tiempo, descargar una copia resulta incómodo.
-
-Hoy cada cambio se descarga como una copia y el original no se toca. La idea es un botón para guardar encima del original, como en Acrobat.
-
-- Chrome y Edge de computador lo permiten cuando el PDF se abrió con doble clic desde la aplicación instalada. En Safari y en el celular seguiría descargándose la copia.
-- [ ] Revisar cómo pasar el permiso del archivo del visor a cada herramienta.
-- [ ] Empezar por las de uso diario: Firmar, Editar PDF y Agregar comentarios.
-- [ ] Preguntar antes de reemplazar el original.

@@ -1,4 +1,5 @@
 import { kindOf } from './actions';
+import { type FileHandle, handleOf, linkHandle } from './handles';
 
 /**
  * Archivos recientes. Quedan solo en este navegador; nada se sube a internet.
@@ -12,10 +13,6 @@ export const MAX_RECENT = 6;
 /** Una copia más pesada llenaría el espacio del navegador. */
 const MAX_COPY_BYTES = 60 * 1024 * 1024;
 
-/** Lo que TypeScript todavía no trae de los permisos de archivos. */
-export type FileHandle = FileSystemFileHandle & {
-  requestPermission?(options: { mode: 'read' }): Promise<PermissionState>;
-};
 type Handles = (FileHandle | undefined)[];
 
 export interface Recent {
@@ -135,16 +132,19 @@ export function remember(
   handles: Handles | Promise<Handles> = []
 ): Promise<void> {
   const now = Date.now();
+  // Se enlazan ya, sin esperar a que se guarde lo anterior.
+  const linked = Promise.resolve(handles).then((known) =>
+    files.forEach((file, index) => linkHandle(file, known[index]))
+  );
   pending = pending
     .then(async () => {
-      const known = await handles;
+      await linked;
       const usable = files
-        .map((file, index) => ({ file, handle: known[index] }))
-        .filter(({ file }) => kindOf(file) !== null)
+        .filter((file) => kindOf(file) !== null)
         .slice(0, MAX_RECENT);
       // Del último al primero, para que queden en el orden en que se abrieron.
-      for (const [index, { file, handle }] of [...usable.entries()].reverse()) {
-        await save(file, handle, now - index);
+      for (const [index, file] of [...usable.entries()].reverse()) {
+        await save(file, handleOf(file), now - index);
       }
     })
     .catch((error: unknown) =>
@@ -180,7 +180,7 @@ export async function openRecent(recent: Recent): Promise<File> {
     if (permission && permission !== 'granted') {
       throw new DOMException('Sin permiso', 'NotAllowedError');
     }
-    return handle.getFile();
+    return linkHandle(await handle.getFile(), handle);
   }
   const copy = await withStores<ArrayBuffer | undefined>(
     'readonly',
