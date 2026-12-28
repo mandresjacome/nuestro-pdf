@@ -37,7 +37,7 @@ npx vite preview         # para probar la versión final
 
 ## Personalizarlo
 
-El nombre, el mensaje del pie de página y los idiomas están en [`personal.config.json`](personal.config.json).
+El nombre, el pie de página con su enlace y los idiomas están en [`personal.config.json`](personal.config.json).
 
 | Qué                                              | Dónde                                                           |
 | ------------------------------------------------ | --------------------------------------------------------------- |

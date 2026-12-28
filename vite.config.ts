@@ -721,6 +721,8 @@ export default defineConfig(({ command }) => {
           brandName: process.env.VITE_BRAND_NAME || '',
           brandLogo: process.env.VITE_BRAND_LOGO || '',
           footerText: process.env.VITE_FOOTER_TEXT || '',
+          author: process.env.VITE_AUTHOR || '',
+          authorUrl: process.env.VITE_AUTHOR_URL || '',
           sourceUrl: process.env.VITE_SOURCE_URL || '',
           appVersion: process.env.npm_package_version || 'Unknown',
           showAds,

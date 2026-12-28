@@ -1,6 +1,8 @@
 {
   "name": "Nuestro PDF",
-  "footer": "2027 Mjacome",
+  "footer": "2027 by",
+  "author": "@MJacome",
+  "authorUrl": "https://github.com/mandresjacome",
   "language": "es",
   "languages": ["es", "en"],
   "sourceUrl": "https://github.com/mandresjacome/nuestro-pdf"

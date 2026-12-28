@@ -13,6 +13,8 @@ const env = {
   VITE_BRAND_LOGO: 'images/icono/icono.svg',
   VITE_SOURCE_URL: config.sourceUrl,
   VITE_FOOTER_TEXT: config.footer,
+  VITE_AUTHOR: config.author,
+  VITE_AUTHOR_URL: config.authorUrl,
   // Motores incluidos en la app: no se descargan de otros servidores.
   VITE_WASM_PYMUPDF_URL: '/motores/pymupdf/',
   VITE_WASM_GS_URL: '/motores/ghostscript/',

@@ -1399,6 +1399,12 @@ body.lp #tool-grid:not(.compact-mode) .tool-card h3 {
   font-weight: 600;
   color: var(--np-ink);
 }
+.np-foot-message a {
+  color: var(--np-accent-text);
+}
+.np-foot-message a:hover {
+  text-decoration: underline;
+}
 .np-foot-side {
   display: flex;
   align-items: center;
