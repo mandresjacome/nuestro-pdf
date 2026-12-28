@@ -292,16 +292,7 @@ export function initPanel(): void {
   top.querySelector('[data-np-home]')?.after(tabs);
 
   list = element('nav', 'np-panel-list');
-  const more = element('a', 'np-tool np-tool-more');
-  more.href = `${home}#grid-view`;
-  more.append(
-    icon('ph-dots-three-circle'),
-    element('span', '', say('Ver todas las herramientas', 'See all tools'))
-  );
-  more.addEventListener('click', () => {
-    if (narrow.matches) setOpen(false);
-  });
-  panel.append(heading, list, more);
+  panel.append(heading, list);
 
   const scrim = element('div', 'np-scrim');
   scrim.addEventListener('click', () => setOpen(false));

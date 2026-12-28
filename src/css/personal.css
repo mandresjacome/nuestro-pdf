@@ -340,8 +340,7 @@ body:has(#np-home):not(.np-reading) .np-tabs {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 2px 8px 8px;
-  border-bottom: 1px solid var(--np-line);
+  padding: 2px 8px max(8px, env(safe-area-inset-bottom));
 }
 .np-group + .np-group {
   margin-top: 6px;
@@ -423,12 +422,6 @@ body:has(#np-home):not(.np-reading) .np-tabs {
 .np-group-more > summary:focus-visible {
   outline: 2px solid var(--np-accent-text);
   outline-offset: -2px;
-}
-.np-tool-more {
-  flex: none;
-  margin: 0 8px;
-  margin-block: 8px max(8px, env(safe-area-inset-bottom));
-  font-weight: 600;
 }
 .is-blue {
   --np-tool: var(--np-blue);
@@ -753,14 +746,18 @@ body.np-reading .np-app {
   max-width: none;
   padding: 0 !important; /* main.ts pone un relleno en línea */
 }
+/* Solo el documento: lo demás de la portada vuelve al cerrarlo. */
 body.np-reading
-  :is(#tools-header, .np-tools, .np-drop, .np-notice, .np-heading) {
+  :is(
+    #tools-header,
+    .np-tools,
+    .np-drop,
+    .np-notice,
+    .np-heading,
+    #grid-view,
+    .np-foot
+  ) {
   display: none;
-}
-body.np-reading #grid-view {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0 clamp(16px, 3vw, 40px);
 }
 .np-doc {
   display: none;
@@ -768,7 +765,8 @@ body.np-reading #grid-view {
 body.np-reading .np-doc {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--np-top));
+  flex: 1;
+  min-height: 0;
 }
 .np-doc-bar {
   flex: none;
@@ -831,9 +829,7 @@ body.np-reading .np-doc {
   font-size: 40px;
 }
 body.np-reading .np-actions {
-  position: sticky;
-  z-index: 5;
-  bottom: 0;
+  flex: none;
   display: flex;
   gap: 4px;
   margin: 0;
@@ -859,13 +855,9 @@ body.np-reading .np-action strong {
 body.np-reading .np-action small {
   display: none;
 }
-@media (max-width: 1023px) {
-  body.np-reading .np-doc {
-    height: calc(100dvh - var(--np-top) - 92px);
-  }
-}
 body.np-reading #np-home {
-  margin-bottom: 32px;
+  height: calc(100dvh - var(--np-top));
+  margin-bottom: 0;
 }
 @media (max-width: 560px) {
   .np-doc-bar {
@@ -880,9 +872,10 @@ body.np-reading #np-home {
   }
 }
 
-/* Lista completa de herramientas */
-#grid-view {
-  scroll-margin-top: calc(var(--np-top) + 16px);
+/* Buscador: la lista de BentoPDF solo sale con los resultados, porque sus
+   herramientas ya están en las categorías. */
+#grid-view:has(#search-bar:placeholder-shown) #tool-grid {
+  display: none;
 }
 body.lp .category-header {
   margin: 0;

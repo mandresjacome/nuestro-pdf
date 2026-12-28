@@ -99,8 +99,8 @@ export function openViewer(
             'This PDF has a password. Pick a tool and it will ask for it.'
           )
         : say(
-            'No se pudo mostrar este PDF, puede estar dañado. Más abajo, en la lista completa, está “Reparar PDF”.',
-            'This PDF could not be shown, it may be damaged. Try “Repair PDF” in the full list below.'
+            'No se pudo mostrar este PDF, puede estar dañado. En “Optimizar y proteger” está “Reparar PDF”.',
+            'This PDF could not be shown, it may be damaged. Try “Repair PDF” under “Optimize and protect”.'
           )
     );
     stage.replaceChildren(status);
