@@ -48,3 +48,14 @@ Revisado el 28 de diciembre de 2026. Solo hacerlo si de verdad se necesita.
 - HTML a PDF
 - Traducir y resumir (de pago allá)
 - Pedir firmas a otras personas
+
+## Guardar sobre el mismo archivo
+
+En espera: hacerlo solo si, después de usarla un tiempo, descargar una copia resulta incómodo.
+
+Hoy cada cambio se descarga como una copia y el original no se toca. La idea es un botón para guardar encima del original, como en Acrobat.
+
+- Chrome y Edge de computador lo permiten cuando el PDF se abrió con doble clic desde la aplicación instalada. En Safari y en el celular seguiría descargándose la copia.
+- [ ] Revisar cómo pasar el permiso del archivo del visor a cada herramienta.
+- [ ] Empezar por las de uso diario: Firmar, Editar PDF y Agregar comentarios.
+- [ ] Preguntar antes de reemplazar el original.
