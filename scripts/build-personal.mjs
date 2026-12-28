@@ -9,6 +9,7 @@ const env = {
   SPLIT_LARGE_FILES: 'true',
   APP_LANGUAGES: config.languages.join(','),
   VITE_DEFAULT_LANGUAGE: config.language,
+  VITE_LANGUAGE_SWITCHER: String(config.languageSwitcher),
   VITE_BRAND_NAME: config.name,
   VITE_BRAND_LOGO: 'images/icono/icono.svg',
   VITE_SOURCE_URL: config.sourceUrl,

@@ -19,6 +19,7 @@ interface Visit {
   referrer?: string;
   hash?: string;
   withoutScript?: boolean;
+  withoutSwitcher?: boolean;
 }
 
 function visit({
@@ -31,12 +32,17 @@ function visit({
   referrer = '',
   hash = '',
   withoutScript = false,
+  withoutSwitcher = false,
 }: Visit): string | null {
   let redirect: string | null = null;
   const attributes: Record<string, string> = {
     'data-base': base,
     'data-languages': LANGUAGES,
     'data-default-language': defaultLanguage,
+    ...(withoutSwitcher && {
+      'data-force-default': 'true',
+      'data-ignore-choice': 'true',
+    }),
   };
   const document = {
     referrer,
@@ -92,6 +98,14 @@ describe('language-redirect.js', () => {
       '/ja/merge-pdf?q=1'
     );
     expect(visit({ path: '/', browser: ['de-DE'], choice: 'en' })).toBeNull();
+  });
+
+  it('ignores an earlier choice when the switcher is hidden', () => {
+    const hidden = { defaultLanguage: 'fr', withoutSwitcher: true };
+    expect(visit({ path: '/', choice: 'en', ...hidden })).toBe('/fr?q=1');
+    expect(visit({ path: '/merge-pdf', choice: 'de', ...hidden })).toBe(
+      '/fr/merge-pdf?q=1'
+    );
   });
 
   it('leaves language URLs, the blog and the docs alone', () => {

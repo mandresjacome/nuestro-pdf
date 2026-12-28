@@ -11,7 +11,7 @@
 - **Modo claro y oscuro.** Sigue al del equipo y se cambia con un botón.
 - **Computador y celular.** Se puede instalar como aplicación.
 - **Documentos grandes.** La vista lee el archivo por partes y solo dibuja las páginas visibles.
-- **Español por defecto**, y también inglés.
+- **En español.** También está en inglés, con el selector de idioma oculto.
 - **Más de 100 herramientas**, con los motores incluidos y lectura de escaneados en español e inglés.
 
 ## Instalarlo
@@ -37,7 +37,7 @@ npx vite preview         # para probar la versión final
 
 ## Personalizarlo
 
-El nombre, el pie de página con su enlace y los idiomas están en [`personal.config.json`](personal.config.json).
+El nombre, el pie de página con su enlace y los idiomas están en [`personal.config.json`](personal.config.json). Para mostrar el selector de idioma, poner `languageSwitcher` en `true`.
 
 | Qué                                              | Dónde                                                           |
 | ------------------------------------------------ | --------------------------------------------------------------- |

@@ -438,6 +438,10 @@ function languageRedirectPlugin(): Plugin {
               ...(process.env.APP_LANGUAGES
                 ? { 'data-force-default': 'true' }
                 : {}),
+              // Sin selector no habría cómo salir de un idioma ya escogido.
+              ...(process.env.VITE_LANGUAGE_SWITCHER === 'false'
+                ? { 'data-ignore-choice': 'true' }
+                : {}),
               'data-default-language':
                 process.env.VITE_DEFAULT_LANGUAGE || 'en',
             },
@@ -723,6 +727,7 @@ export default defineConfig(({ command }) => {
           footerText: process.env.VITE_FOOTER_TEXT || '',
           author: process.env.VITE_AUTHOR || '',
           authorUrl: process.env.VITE_AUTHOR_URL || '',
+          languageSwitcher: process.env.VITE_LANGUAGE_SWITCHER !== 'false',
           sourceUrl: process.env.VITE_SOURCE_URL || '',
           appVersion: process.env.npm_package_version || 'Unknown',
           showAds,

@@ -18,6 +18,7 @@
   } catch {
     choice = null;
   }
+  if (script.getAttribute('data-ignore-choice') === 'true') choice = null;
 
   function supported(code) {
     var lower = code.toLowerCase();
