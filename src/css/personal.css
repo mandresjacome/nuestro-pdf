@@ -763,6 +763,7 @@ body.np-reading
   display: none;
 }
 body.np-reading .np-doc {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -806,6 +807,7 @@ body.np-reading .np-doc {
   background: var(--np-stage);
 }
 .np-sheet {
+  position: relative;
   margin: 0 auto 14px;
   background: #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
@@ -814,6 +816,151 @@ body.np-reading .np-doc {
   display: block;
   width: 100%;
   height: 100%;
+}
+/* Texto invisible sobre la página: lo coloca pdf.js con estas variables. */
+.np-text {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  font-size: 1px; /* que los saltos de línea no pinten una raya al seleccionar */
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+.np-text[data-main-rotation='90'] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.np-text[data-main-rotation='180'] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.np-text[data-main-rotation='270'] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.np-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+.np-text > span {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+.np-text ::selection {
+  background: rgb(2 101 220 / 0.3);
+}
+.np-text br::selection {
+  background: transparent;
+}
+.np-text-end {
+  position: absolute;
+  inset: 100% 0 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.np-text.is-selecting .np-text-end {
+  top: 0;
+}
+.np-layer {
+  position: absolute;
+  inset: 0;
+}
+.np-mark {
+  position: absolute;
+  border-radius: 2px;
+  background: rgb(255 209 0 / 0.45);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.np-mark.is-active {
+  background: rgb(255 122 0 / 0.65);
+}
+
+/* Buscar en el documento */
+.np-find {
+  position: absolute;
+  z-index: 6;
+  top: 56px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 16px);
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--np-line);
+  border-radius: 10px;
+  background: var(--np-surface);
+  color: var(--np-ink);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+}
+.np-find[hidden] {
+  display: none;
+}
+.np-find input {
+  flex: 1 1 210px;
+  min-width: 90px;
+  height: 40px;
+  background: none;
+  outline: none;
+}
+.np-find:focus-within {
+  border-color: var(--np-accent-text);
+}
+.np-find-count {
+  padding: 0 8px;
+  font-size: 14.5px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--np-ink-3);
+}
+.np-find button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Impresión: solo las hojas preparadas */
+#np-print {
+  display: none;
+}
+@media print {
+  body.np-printing {
+    padding: 0 !important;
+    background: #fff;
+  }
+  body.np-printing > :not(#np-print) {
+    display: none !important;
+  }
+  body.np-printing > #np-print {
+    display: block;
+  }
+  .np-print-sheet {
+    height: 100vh;
+    overflow: hidden;
+    break-inside: avoid;
+  }
+  .np-print-sheet:not(:last-child) {
+    break-after: page;
+  }
+  .np-print-sheet img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 }
 .np-stage-status {
   display: flex;
@@ -866,6 +1013,13 @@ body.np-reading #np-home {
   }
   .np-doc-bar .np-size {
     display: none;
+  }
+  .np-doc-bar .np-icon-btn {
+    width: 36px;
+  }
+  .np-find {
+    right: 8px;
+    left: 8px;
   }
   .np-stage {
     padding: 8px;
