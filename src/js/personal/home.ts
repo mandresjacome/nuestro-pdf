@@ -1,4 +1,13 @@
-import { GROUPS, actionsFor, kindOf, labels, say } from './actions';
+import {
+  ALL,
+  GROUPS,
+  type Group,
+  actionsFor,
+  kindOf,
+  labels,
+  say,
+  type Action,
+} from './actions';
 import { element, icon } from './dom';
 import { clearFiles, takeFiles } from './handoff';
 import { go, isPlainClick, setPanelFiles, toolLink } from './panel';
@@ -14,6 +23,7 @@ const touch = window.matchMedia('(hover: none)').matches;
 export async function initHome(root: HTMLElement): Promise<void> {
   let files: File[] = [];
   let notice = '';
+  const expanded = new Set<Group>();
 
   const input = element('input', 'np-input');
   input.type = 'file';
@@ -73,6 +83,41 @@ export async function initHome(root: HTMLElement): Promise<void> {
         : '';
     files = [...files, ...usable];
     render();
+  }
+
+  /** El resto de la categoría, que se despliega en su misma columna. */
+  function moreTools(
+    group: Group,
+    extra: Action[],
+    useful: Action[]
+  ): HTMLElement[] {
+    const box = element('div', 'np-column-more');
+    box.id = `np-more-${group}`;
+    box.append(...extra.map((action) => toolLink(action, useful)));
+    const button = element('button', 'np-tool np-column-toggle');
+    button.type = 'button';
+    button.setAttribute('aria-controls', box.id);
+    const sync = (): void => {
+      const open = expanded.has(group);
+      box.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      button.replaceChildren(
+        icon(open ? 'ph-caret-up' : 'ph-caret-down'),
+        element(
+          'span',
+          '',
+          open
+            ? say('Ver menos', 'See less')
+            : say(`Ver ${extra.length} más`, `See ${extra.length} more`)
+        )
+      );
+    };
+    button.addEventListener('click', () => {
+      if (!expanded.delete(group)) expanded.add(group);
+      sync();
+    });
+    sync();
+    return [button, box];
   }
 
   function render(): void {
@@ -150,15 +195,21 @@ export async function initHome(root: HTMLElement): Promise<void> {
     message.hidden = !message.textContent;
 
     // En pantallas anchas van arriba, por categoría; en las demás, en tarjetas.
+    const every = actionsFor(files, ALL);
     tools.replaceChildren(
       ...GROUPS.flatMap((group) => {
-        const own = actions.filter((action) => action.group === group.id);
+        const own = every.filter((action) => action.group === group.id);
         if (own.length === 0) return [];
         const column = element('section', 'np-column');
         column.append(
           element('h2', '', say(group.es, group.en)),
-          ...own.map((action) => toolLink(action, actions))
+          ...own
+            .filter((action) => !action.extra)
+            .map((action) => toolLink(action, every))
         );
+        const extra = own.filter((action) => action.extra);
+        if (extra.length > 0)
+          column.append(...moreTools(group.id, extra, every));
         return [column];
       })
     );

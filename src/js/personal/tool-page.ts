@@ -23,10 +23,28 @@ function accepted(file: File, accept: string): boolean {
   );
 }
 
+/** Selectores de archivos de las pantallas de BentoPDF; el primero es el principal. */
+const PICKER = [
+  '#file-input',
+  '#pdf-file-input',
+  '#pdfFile',
+  '#pdfFiles',
+  '#pdfFileInput',
+  '#file-input-1',
+  '#base-file-input',
+].join(', ');
+/** Comparar y superponer piden el segundo archivo aparte. */
+const SECOND_PICKER = '#file-input-2, #overlay-file-input';
+
+function give(input: HTMLInputElement, files: File[]): void {
+  const transfer = new DataTransfer();
+  files.forEach((file) => transfer.items.add(file));
+  input.files = transfer.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 async function receive(): Promise<void> {
-  const input = document.querySelector<HTMLInputElement>(
-    '#file-input, #pdf-file-input'
-  );
+  const input = document.querySelector<HTMLInputElement>(PICKER);
   if (!input) return;
   const files = (await takeFiles())
     .map((file) =>
@@ -36,12 +54,9 @@ async function receive(): Promise<void> {
     )
     .filter((file) => accepted(file, input.accept));
   if (files.length === 0) return;
-  const transfer = new DataTransfer();
-  (input.multiple ? files : files.slice(0, 1)).forEach((file) =>
-    transfer.items.add(file)
-  );
-  input.files = transfer.files;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+  give(input, input.multiple ? files : files.slice(0, 1));
+  const second = document.querySelector<HTMLInputElement>(SECOND_PICKER);
+  if (second && files[1]) give(second, [files[1]]);
 }
 
 const NEXT = ['compress-pdf', 'sign-pdf', 'merge-pdf', 'protect-pdf'];
@@ -106,12 +121,11 @@ function preselectOcrLanguage(): void {
 
 /** El panel lleva a la siguiente herramienta el archivo que está abierto. */
 function followFiles(): void {
-  const picker = '#file-input, #pdf-file-input';
   document.addEventListener(
     'change',
     (event) => {
       const input = event.target as HTMLInputElement;
-      if (input.matches(picker) && input.files?.length) {
+      if (input.matches(PICKER) && input.files?.length) {
         setPanelFiles([...input.files]);
       }
     },

@@ -396,6 +396,34 @@ body:has(#np-home):not(.np-reading) .np-tabs {
   background: var(--np-accent-soft);
   font-weight: 700;
 }
+.np-more-title,
+.np-group-more > summary {
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--np-ink-3);
+}
+.np-more-title {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--np-raised);
+}
+.np-group-more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--np-accent-text);
+  list-style: none;
+  cursor: pointer;
+}
+.np-group-more > summary::-webkit-details-marker {
+  display: none;
+}
+.np-group-more > summary:focus-visible {
+  outline: 2px solid var(--np-accent-text);
+  outline-offset: -2px;
+}
 .np-tool-more {
   flex: none;
   margin: 0 8px;
@@ -524,6 +552,22 @@ body:has(#np-home):not(.np-reading) .np-tabs {
   gap: 10px;
   min-height: 40px;
   padding: 4px 10px;
+}
+.np-column-toggle {
+  width: 100%;
+  color: var(--np-accent-text);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.np-column-toggle .ph {
+  width: 22px;
+  font-size: 16px;
+  text-align: center;
+  color: inherit;
+}
+.np-column-more[hidden] {
+  display: none;
 }
 @media (min-width: 1024px) {
   #np-home > :is(.np-heading, .np-actions) {

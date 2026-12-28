@@ -1,4 +1,5 @@
-/** Lo que más se usa, con los nombres que trae Acrobat en español. */
+import { MORE } from './more-tools';
+
 export type FileKind = 'pdf' | 'image' | 'word' | 'excel' | 'powerpoint';
 
 export type Group = 'edit' | 'organize' | 'export' | 'create' | 'improve';
@@ -22,10 +23,15 @@ export interface Action {
   accepts: FileKind[];
   /** Funciona con varios archivos a la vez. */
   many?: boolean;
+  /** Funciona con uno o dos archivos. */
+  pair?: boolean;
+  /** Va después de las principales, en «más herramientas». */
+  extra?: boolean;
 }
 
 const pdf: FileKind[] = ['pdf'];
 
+/** Lo que más se usa, con los nombres que trae Acrobat en español. */
 export const ACTIONS: Action[] = [
   {
     tool: 'edit-pdf-text',
@@ -181,6 +187,9 @@ export const ACTIONS: Action[] = [
   },
 ];
 
+/** Las principales y todas las demás. */
+export const ALL: Action[] = [...ACTIONS, ...MORE];
+
 const EXTENSIONS: Record<string, FileKind> = {
   pdf: 'pdf',
   jpg: 'image',
@@ -214,15 +223,15 @@ export function kindOf(file: File): FileKind | null {
 }
 
 /** Acciones que sirven para esos archivos, en el orden de la portada. */
-export function actionsFor(files: File[]): Action[] {
-  if (files.length === 0) return ACTIONS;
+export function actionsFor(files: File[], from = ACTIONS): Action[] {
+  if (files.length === 0) return from;
   const kinds = new Set(files.map(kindOf));
-  return ACTIONS.filter(
+  return from.filter(
     (action) =>
       [...kinds].every(
         (kind) => kind !== null && action.accepts.includes(kind)
       ) &&
-      (files.length === 1 || action.many)
+      (files.length === 1 || action.many || (action.pair && files.length === 2))
   );
 }
 

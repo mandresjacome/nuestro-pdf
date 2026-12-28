@@ -1,5 +1,5 @@
 import {
-  ACTIONS,
+  ALL,
   GROUPS,
   actionsFor,
   isSpanish,
@@ -77,7 +77,7 @@ export function toolLink(action: Action, useful: Action[]): HTMLAnchorElement {
   const link = element('a', `np-tool is-${action.color}`);
   link.href = toolUrl(action.tool);
   link.dataset.tool = action.tool;
-  link.title = labels(action)[1];
+  link.title = labels(action)[1] || labels(action)[0];
   if (action.tool === currentPage()) link.setAttribute('aria-current', 'page');
   link.append(icon(action.icon), element('span', '', labels(action)[0]));
   link.addEventListener('click', (event) => {
@@ -91,13 +91,13 @@ export function toolLink(action: Action, useful: Action[]): HTMLAnchorElement {
 
 /** En la portada solo se ve lo que sirve; en una herramienta, siempre todo. */
 function shownActions(useful: Action[]): Action[] {
-  return currentPage() === 'index' && useful.length > 0 ? useful : ACTIONS;
+  return currentPage() === 'index' && useful.length > 0 ? useful : ALL;
 }
 
 function renderTabs(): void {
   if (!tabs) return;
   const page = currentPage();
-  const shown = shownActions(actionsFor(current));
+  const shown = shownActions(actionsFor(current, ALL));
   tabs.replaceChildren(
     ...GROUPS.flatMap((group) => {
       const actions = shown.filter((action) => action.group === group.id);
@@ -119,17 +119,26 @@ function renderTabs(): void {
 function renderList(): void {
   if (!list || !title) return;
   const page = currentPage();
-  const useful = actionsFor(current);
+  const useful = actionsFor(current, ALL);
   const shown = shownActions(useful);
   // Pantalla ancha: solo la categoría oprimida. Celular: todas, plegables.
   const group = GROUPS.find(({ id }) => id === selected);
   if (!narrow.matches && group) {
     title.textContent = say(group.es, group.en);
+    const own = shown.filter((action) => action.group === group.id);
+    const extra = own.filter((action) => action.extra);
     list.replaceChildren(
-      ...shown
-        .filter((action) => action.group === group.id)
+      ...own
+        .filter((action) => !action.extra)
         .map((action) => toolLink(action, useful))
     );
+    if (extra.length > 0) {
+      list.append(
+        element('h3', 'np-more-title', say('Más herramientas', 'More tools')),
+        ...extra.map((action) => toolLink(action, useful))
+      );
+    }
+    list.scrollTop = 0;
     return;
   }
 
@@ -151,8 +160,27 @@ function renderList(): void {
       );
       section.append(
         summary,
-        ...actions.map((action) => toolLink(action, useful))
+        ...actions
+          .filter((action) => !action.extra)
+          .map((action) => toolLink(action, useful))
       );
+      const extra = actions.filter((action) => action.extra);
+      if (extra.length > 0) {
+        const more = element('details', 'np-group-more');
+        more.open = extra.some((action) => action.tool === page);
+        more.append(
+          element(
+            'summary',
+            '',
+            say(
+              `Más herramientas (${extra.length})`,
+              `More tools (${extra.length})`
+            )
+          ),
+          ...extra.map((action) => toolLink(action, useful))
+        );
+        section.append(more);
+      }
       return [section];
     })
   );
