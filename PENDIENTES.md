@@ -17,7 +17,6 @@ No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
 
 ## Comprobar en equipos reales
 
-- [ ] El archivo del ícono en un Windows distinto al de desarrollo, descargado desde la página.
 - [ ] Mac: instalarla desde Chrome o Edge y ver qué ícono muestran los archivos PDF.
 - [ ] Guardar en el original dentro de una carpeta de OneDrive o Google Drive, y abrirlo después en el otro equipo. En una carpeta normal de Windows ya se comprobó en Chrome.
 - [ ] Imprimir en una impresora de verdad. Solo se ha comprobado el PDF que se envía a imprimir.
