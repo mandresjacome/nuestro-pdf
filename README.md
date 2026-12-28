@@ -1,4 +1,4 @@
-<p align="center"><img src="public/images/nuestro-pdf.svg" width="88" alt=""></p>
+<p align="center"><img src="public/images/icono/icono-grande.svg" width="88" alt=""></p>
 <h1 align="center">Nuestro PDF</h1>
 <p align="center">Editar, firmar, unir, comprimir y convertir PDF desde el navegador.<br>Los archivos se procesan en el propio equipo: no se suben a ningún servidor.</p>
 

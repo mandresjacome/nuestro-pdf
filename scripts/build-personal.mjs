@@ -10,7 +10,7 @@ const env = {
   APP_LANGUAGES: config.languages.join(','),
   VITE_DEFAULT_LANGUAGE: config.language,
   VITE_BRAND_NAME: config.name,
-  VITE_BRAND_LOGO: 'images/nuestro-pdf.svg',
+  VITE_BRAND_LOGO: 'images/icono/icono.svg',
   VITE_SOURCE_URL: config.sourceUrl,
   VITE_FOOTER_TEXT: config.footer,
   // Motores incluidos en la app: no se descargan de otros servidores.

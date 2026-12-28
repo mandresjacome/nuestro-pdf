@@ -59,7 +59,10 @@ for (const file of walk(DIST).filter((f) => f.endsWith('.html'))) {
       '</head>',
       '  <meta name="robots" content="noindex, nofollow" />\n  </head>'
     )
-    .replaceAll('/images/favicon.svg', '/images/nuestro-pdf.svg');
+    .replaceAll('/images/favicon.svg', '/images/icono/icono.svg')
+    .replaceAll('/images/favicon-192x192.png', '/images/icono/192.png')
+    .replaceAll('/images/favicon-512x512.png', '/images/icono/512.png')
+    .replaceAll('/images/apple-touch-icon.png', '/images/icono/apple-180.png');
   fs.writeFileSync(file, html);
 }
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
@@ -81,7 +84,23 @@ for (const lang of fs.readdirSync(locales)) {
 // 3. Instalable en el computador y en el celular.
 const manifestPath = path.join(DIST, 'site.webmanifest');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+// Chrome solo ofrece un icono nuevo a quien ya la instaló si cambia su dirección:
+// al rediseñarlo hay que usar otra carpeta.
+const appIcon = (file, size, purpose) => ({
+  src: `/images/icono/${file}.png`,
+  sizes: `${size}x${size}`,
+  type: 'image/png',
+  purpose,
+});
 Object.assign(manifest, {
+  icons: [
+    ...[32, 48, 64, 96, 128, 192, 256, 512].map((size) =>
+      appIcon(size, size, 'any')
+    ),
+    ...[192, 512].map((size) =>
+      appIcon(`recortable-${size}`, size, 'maskable')
+    ),
+  ],
   name: config.name,
   short_name: config.name,
   description: 'Herramientas de PDF que trabajan en tu propio equipo',
