@@ -15,11 +15,17 @@ const root = document.documentElement;
 const narrow = window.matchMedia('(max-width: 1023px)');
 let current: File[] = [];
 let list: HTMLElement | null = null;
+let title: HTMLElement | null = null;
+let tabs: HTMLElement | null = null;
+/** Categoría que muestra el panel en pantallas anchas. */
+let selected: Group | null = null;
 
 /** Archivos abiertos: el panel muestra lo que sirve para ellos y se los lleva. */
 export function setPanelFiles(files: File[]): void {
   current = files;
-  renderList();
+  // En la portada, el panel de un documento no pasa al siguiente.
+  if (currentPage() === 'index') setOpen(false);
+  render();
 }
 
 /** Abre una herramienta con esos archivos ya cargados. */
@@ -67,10 +73,11 @@ function rememberGroup(group: Group, open: boolean): void {
   }
 }
 
-function toolLink(action: Action, useful: Action[]): HTMLAnchorElement {
+export function toolLink(action: Action, useful: Action[]): HTMLAnchorElement {
   const link = element('a', `np-tool is-${action.color}`);
   link.href = toolUrl(action.tool);
   link.dataset.tool = action.tool;
+  link.title = labels(action)[1];
   if (action.tool === currentPage()) link.setAttribute('aria-current', 'page');
   link.append(icon(action.icon), element('span', '', labels(action)[0]));
   link.addEventListener('click', (event) => {
@@ -82,12 +89,51 @@ function toolLink(action: Action, useful: Action[]): HTMLAnchorElement {
   return link;
 }
 
+/** En la portada solo se ve lo que sirve; en una herramienta, siempre todo. */
+function shownActions(useful: Action[]): Action[] {
+  return currentPage() === 'index' && useful.length > 0 ? useful : ACTIONS;
+}
+
+function renderTabs(): void {
+  if (!tabs) return;
+  const page = currentPage();
+  const shown = shownActions(actionsFor(current));
+  tabs.replaceChildren(
+    ...GROUPS.flatMap((group) => {
+      const actions = shown.filter((action) => action.group === group.id);
+      if (actions.length === 0) return [];
+      const tab = element('button', 'np-tab', say(group.es, group.en));
+      tab.type = 'button';
+      tab.dataset.group = group.id;
+      tab.setAttribute('aria-controls', 'np-panel');
+      if (actions.some((action) => action.tool === page)) {
+        tab.setAttribute('aria-current', 'true');
+      }
+      tab.addEventListener('click', () => toggleGroup(group.id));
+      return [tab];
+    })
+  );
+  syncMenu();
+}
+
 function renderList(): void {
-  if (!list) return;
+  if (!list || !title) return;
   const page = currentPage();
   const useful = actionsFor(current);
-  // En la portada solo se ve lo que sirve; en una herramienta, siempre todo.
-  const shown = page === 'index' && useful.length > 0 ? useful : ACTIONS;
+  const shown = shownActions(useful);
+  // Pantalla ancha: solo la categoría oprimida. Celular: todas, plegables.
+  const group = GROUPS.find(({ id }) => id === selected);
+  if (!narrow.matches && group) {
+    title.textContent = say(group.es, group.en);
+    list.replaceChildren(
+      ...shown
+        .filter((action) => action.group === group.id)
+        .map((action) => toolLink(action, useful))
+    );
+    return;
+  }
+
+  title.textContent = say('Herramientas', 'Tools');
   const closed = closedGroups();
   list.replaceChildren(
     ...GROUPS.flatMap((group) => {
@@ -98,13 +144,13 @@ function renderList(): void {
       section.open =
         !closed.includes(group.id) ||
         actions.some((action) => action.tool === page);
-      const title = element('summary', '', say(group.es, group.en));
-      title.append(icon('ph-caret-down'));
-      title.addEventListener('click', () =>
+      const summary = element('summary', '', say(group.es, group.en));
+      summary.append(icon('ph-caret-down'));
+      summary.addEventListener('click', () =>
         rememberGroup(group.id, !section.open)
       );
       section.append(
-        title,
+        summary,
         ...actions.map((action) => toolLink(action, useful))
       );
       return [section];
@@ -112,30 +158,45 @@ function renderList(): void {
   );
 }
 
-function setOpen(open: boolean, remember = true): void {
+function render(): void {
+  renderTabs();
+  renderList();
+}
+
+function setOpen(open: boolean): void {
   root.dataset.drawer = open && narrow.matches ? 'open' : 'closed';
-  if (!narrow.matches) {
-    root.dataset.panel = open ? 'open' : 'closed';
-    if (remember) {
-      try {
-        localStorage.setItem('np-panel', open ? 'open' : 'closed');
-      } catch {
-        // Sin almacenamiento no se recuerda, pero funciona igual.
-      }
-    }
-  }
+  root.dataset.panel = open && !narrow.matches ? 'open' : 'closed';
   syncMenu();
 }
 
 const isOpen = (): boolean =>
-  narrow.matches
-    ? root.dataset.drawer === 'open'
-    : root.dataset.panel !== 'closed';
+  (narrow.matches ? root.dataset.drawer : root.dataset.panel) === 'open';
+
+/** Oprimir la categoría abierta la cierra. */
+function toggleGroup(group: Group): void {
+  const open = !isOpen() || selected !== group;
+  selected = group;
+  setOpen(open);
+  // Solo cambia la lista: volver a crear los botones les quitaría el foco.
+  renderList();
+}
+
+function closePanel(): void {
+  const opener = narrow.matches
+    ? document.getElementById('np-menu')
+    : tabs?.querySelector<HTMLElement>(`[data-group="${selected}"]`);
+  setOpen(false);
+  opener?.focus();
+}
 
 function syncMenu(): void {
   document
     .getElementById('np-menu')
     ?.setAttribute('aria-expanded', String(isOpen()));
+  tabs?.querySelectorAll<HTMLElement>('[data-group]').forEach((tab) => {
+    const open = isOpen() && tab.dataset.group === selected;
+    tab.setAttribute('aria-expanded', String(open));
+  });
 }
 
 function initTheme(): void {
@@ -193,11 +254,14 @@ export function initPanel(): void {
   panel.setAttribute('aria-label', say('Herramientas', 'Tools'));
   const heading = element('div', 'np-panel-head');
   const close = iconButton('ph-x', say('Cerrar panel', 'Close panel'));
-  close.addEventListener('click', () => {
-    setOpen(false);
-    document.getElementById('np-menu')?.focus();
-  });
-  heading.append(element('h2', '', say('Herramientas', 'Tools')), close);
+  close.addEventListener('click', closePanel);
+  title = element('h2', '');
+  heading.append(title, close);
+
+  tabs = element('div', 'np-tabs');
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', say('Categorías', 'Categories'));
+  top.querySelector('[data-np-home]')?.after(tabs);
 
   list = element('nav', 'np-panel-list');
   const more = element('a', 'np-tool np-tool-more');
@@ -220,17 +284,13 @@ export function initPanel(): void {
     if (narrow.matches && isOpen()) close.focus();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && root.dataset.drawer === 'open') {
-      setOpen(false);
-      document.getElementById('np-menu')?.focus();
-    }
+    if (event.key === 'Escape' && root.dataset.drawer === 'open') closePanel();
   });
   narrow.addEventListener('change', () => {
-    root.dataset.drawer = 'closed';
-    syncMenu();
+    setOpen(false);
+    render();
   });
-  syncMenu();
-  renderList();
+  render();
 
   const license = document.getElementById(
     'np-license'

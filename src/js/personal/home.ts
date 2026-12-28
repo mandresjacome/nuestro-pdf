@@ -1,16 +1,13 @@
-import { actionsFor, kindOf, labels, say } from './actions';
+import { GROUPS, actionsFor, kindOf, labels, say } from './actions';
 import { element, icon } from './dom';
 import { clearFiles, takeFiles } from './handoff';
-import { go, isPlainClick, setPanelFiles } from './panel';
+import { go, isPlainClick, setPanelFiles, toolLink } from './panel';
 import type { Viewer } from './viewer';
 
 const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
     ? `${(bytes / 1024 / 1024).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 })} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
-/** Tarjetas que se ven en pantallas anchas; las demás están en el panel. */
-const FEATURED = 8;
 
 const touch = window.matchMedia('(hover: none)').matches;
 
@@ -24,6 +21,8 @@ export async function initHome(root: HTMLElement): Promise<void> {
   input.id = 'np-file-input';
   input.setAttribute('aria-label', say('Elegir archivos', 'Choose files'));
 
+  const tools = element('nav', 'np-tools');
+  tools.setAttribute('aria-label', say('Herramientas', 'Tools'));
   const drop = element('div', 'np-drop');
   const grid = element('div', 'np-actions');
   const message = element('p', 'np-notice');
@@ -34,7 +33,7 @@ export async function initHome(root: HTMLElement): Promise<void> {
     say('Herramientas recomendadas', 'Recommended tools')
   );
   const doc = element('div', 'np-doc');
-  root.append(doc, drop, message, heading, grid);
+  root.append(doc, message, tools, drop, heading, grid);
 
   let viewer: Viewer | undefined;
   let viewed: File | undefined;
@@ -136,7 +135,6 @@ export async function initHome(root: HTMLElement): Promise<void> {
       files.length === 1 && kindOf(files[0]) === 'pdf' ? files[0] : undefined
     );
     heading.hidden = files.length > 0;
-    grid.classList.toggle('is-featured', files.length === 0);
 
     const actions = actionsFor(files);
     message.textContent =
@@ -151,11 +149,23 @@ export async function initHome(root: HTMLElement): Promise<void> {
             ));
     message.hidden = !message.textContent;
 
+    // En pantallas anchas van arriba, por categoría; en las demás, en tarjetas.
+    tools.replaceChildren(
+      ...GROUPS.flatMap((group) => {
+        const own = actions.filter((action) => action.group === group.id);
+        if (own.length === 0) return [];
+        const column = element('section', 'np-column');
+        column.append(
+          element('h2', '', say(group.es, group.en)),
+          ...own.map((action) => toolLink(action, actions))
+        );
+        return [column];
+      })
+    );
     grid.replaceChildren(
-      ...actions.map((action, index) => {
+      ...actions.map((action) => {
         const [title, hint] = labels(action);
         const button = element('button', `np-action is-${action.color}`);
-        if (index >= FEATURED) button.classList.add('np-extra');
         button.type = 'button';
         button.dataset.tool = action.tool;
         const text = element('span', '');

@@ -32,10 +32,6 @@
     window.dispatchEvent(new Event('np-theme'));
   });
 
-  // Estas pantallas necesitan todo el ancho: el panel empieza cerrado.
-  var wide =
-    /\/(pdf-workflow|pdf-multi-tool|form-creator|compare-pdfs|markdown-to-pdf)(\.html)?$/;
-  var closed =
-    wide.test(window.location.pathname) || read('np-panel') === 'closed';
-  root.dataset.panel = closed ? 'closed' : 'open';
+  // El panel sale al oprimir una categoría de la barra de arriba.
+  root.dataset.panel = 'closed';
 })();
