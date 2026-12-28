@@ -860,10 +860,16 @@ body.np-reading .np-doc {
   transform: rotate(var(--rotate)) scaleX(var(--scale-x))
     scale(var(--min-font-size-inv));
 }
-.np-text ::selection {
-  background: rgb(2 101 220 / 0.3);
+/* La letra sigue invisible al seleccionarla: ya se ve la de la página. La capa
+   entera es translúcida para que el azul no se oscurezca donde se cruza. */
+.np-text {
+  opacity: 0.35;
 }
-.np-text br::selection {
+body.lp .np-text ::selection {
+  background: #0265dc;
+  color: transparent;
+}
+body.lp .np-text br::selection {
   background: transparent;
 }
 .np-text-end {
