@@ -1,16 +1,28 @@
 import {
   ALL,
   GROUPS,
+  type FileKind,
   type Group,
   actionsFor,
+  isSpanish,
   kindOf,
   labels,
   say,
   type Action,
 } from './actions';
-import { element, icon } from './dom';
+import { element, icon, iconButton } from './dom';
 import { clearFiles, takeFiles } from './handoff';
 import { go, isPlainClick, setPanelFiles, toolLink } from './panel';
+import {
+  type FileHandle,
+  type Recent,
+  droppedHandles,
+  forget,
+  forgetAll,
+  listRecent,
+  openRecent,
+  remember,
+} from './recent';
 import type { Viewer } from './viewer';
 
 const formatSize = (bytes: number): string =>
@@ -26,6 +38,28 @@ interface LaunchQueue {
 }
 
 const touch = window.matchMedia('(hover: none)').matches;
+
+const KIND_ICONS: Record<FileKind, [icon: string, color: string]> = {
+  pdf: ['ph-file-pdf', 'red'],
+  image: ['ph-image', 'purple'],
+  word: ['ph-file-doc', 'blue'],
+  excel: ['ph-file-xls', 'green'],
+  powerpoint: ['ph-file-ppt', 'yellow'],
+};
+
+function formatWhen(at: number): string {
+  const locale = isSpanish() ? 'es-CO' : 'en-US';
+  const date = new Date(at);
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  if (at >= midnight) {
+    const time = date.toLocaleTimeString(locale, { timeStyle: 'short' });
+    return say(`Hoy, ${time}`, `Today, ${time}`);
+  }
+  if (at >= new Date(midnight).setDate(new Date(midnight).getDate() - 1)) {
+    return say('Ayer', 'Yesterday');
+  }
+  return date.toLocaleDateString(locale, { dateStyle: 'medium' });
+}
 
 export async function initHome(root: HTMLElement): Promise<void> {
   let files: File[] = [];
@@ -50,10 +84,13 @@ export async function initHome(root: HTMLElement): Promise<void> {
     say('Herramientas recomendadas', 'Recommended tools')
   );
   const doc = element('div', 'np-doc');
-  root.append(doc, message, tools, drop, heading, grid);
+  const recent = element('section', 'np-recent');
+  recent.hidden = true;
+  root.append(doc, message, tools, drop, recent, heading, grid);
 
   let viewer: Viewer | undefined;
   let viewed: File | undefined;
+  let recents: Recent[] = [];
 
   /** Con un solo PDF se ve el documento, como en Acrobat. */
   async function showDocument(file: File | undefined): Promise<void> {
@@ -79,7 +116,117 @@ export async function initHome(root: HTMLElement): Promise<void> {
     }
   }
 
-  function add(incoming: File[]): void {
+  async function refreshRecent(): Promise<void> {
+    try {
+      recents = await listRecent();
+    } catch (error) {
+      console.warn('No se pudieron leer los recientes:', error);
+      recents = [];
+    }
+    renderRecent();
+  }
+
+  async function reopen(item: Recent): Promise<void> {
+    try {
+      const file = await openRecent(item);
+      add([file], [item.handle]);
+    } catch (error) {
+      const reason = error instanceof DOMException ? error.name : '';
+      if (reason === 'NotFoundError') {
+        notice = say(
+          `«${item.name}» ya no está donde estaba. Búscalo con «Abrir archivo».`,
+          `“${item.name}” is no longer where it was. Find it with “Open a file”.`
+        );
+        await forget(item.id).catch(console.warn);
+        await refreshRecent();
+      } else if (reason === 'NotAllowedError') {
+        notice = say(
+          `Para abrir «${item.name}», el navegador necesita tu permiso.`,
+          `The browser needs your permission to open “${item.name}”.`
+        );
+      } else {
+        console.warn('No se pudo abrir el archivo reciente:', error);
+        notice = say(
+          `No se pudo abrir «${item.name}». Búscalo con «Abrir archivo».`,
+          `“${item.name}” couldn't be opened. Find it with “Open a file”.`
+        );
+      }
+      render();
+    }
+  }
+
+  function recentRow(item: Recent, index: number): HTMLElement {
+    const [symbol, color] = KIND_ICONS[kindOf(item) ?? 'pdf'];
+    const row = element('li', `is-${color}`);
+    const open = element('button', 'np-recent-open');
+    open.type = 'button';
+    open.title = item.handle
+      ? item.name
+      : say(
+          `${item.name}\nEs una copia. Si cambiaste el archivo después, ábrelo desde su carpeta.`,
+          `${item.name}\nThis is a copy. If you changed the file later, open it from its folder.`
+        );
+    const when = formatWhen(item.at);
+    const text = element('span', '');
+    text.append(
+      element('strong', '', item.name),
+      element(
+        'small',
+        '',
+        item.handle ? when : say(`Copia · ${when}`, `Copy · ${when}`)
+      )
+    );
+    open.append(icon(symbol), text);
+    open.addEventListener('click', () => void reopen(item));
+    const remove = iconButton(
+      'ph-x',
+      say(
+        `Quitar ${item.name} de los recientes`,
+        `Remove ${item.name} from recent files`
+      )
+    );
+    remove.addEventListener('click', () => {
+      forget(item.id)
+        .then(refreshRecent)
+        .then(() => {
+          const rest = recent.querySelectorAll<HTMLElement>('.np-icon-btn');
+          (rest[Math.min(index, rest.length - 1)] ?? input).focus();
+        })
+        .catch((error: unknown) => console.warn(error));
+    });
+    row.append(open, remove);
+    return row;
+  }
+
+  function renderRecent(): void {
+    recent.hidden = files.length > 0 || recents.length === 0;
+    const clear = element(
+      'button',
+      'np-recent-clear',
+      say('Borrar lista', 'Clear list')
+    );
+    clear.type = 'button';
+    clear.addEventListener('click', () => {
+      forgetAll()
+        .then(refreshRecent)
+        .then(() => input.focus())
+        .catch((error: unknown) => console.warn(error));
+    });
+    const head = element('div', 'np-recent-head');
+    head.append(
+      element('h2', '', say('Archivos recientes', 'Recent files')),
+      clear
+    );
+    const list = element('ul', '');
+    list.append(...recents.map(recentRow));
+    recent.replaceChildren(head, list);
+  }
+
+  function add(
+    incoming: File[],
+    handles?: Parameters<typeof remember>[1]
+  ): void {
+    void remember(incoming, handles).then(refreshRecent);
     const usable = incoming.filter((file) => kindOf(file) !== null);
     notice =
       usable.length < incoming.length
@@ -182,6 +329,7 @@ export async function initHome(root: HTMLElement): Promise<void> {
       drop.append(list, more);
     }
 
+    renderRecent();
     setPanelFiles(files);
     void showDocument(
       files.length === 1 && kindOf(files[0]) === 'pdf' ? files[0] : undefined
@@ -240,6 +388,30 @@ export async function initHome(root: HTMLElement): Promise<void> {
     input.value = '';
   });
 
+  // Con el selector propio de Chrome y Edge queda el acceso al archivo, y los
+  // recientes abren su versión actual. En los demás sale el de siempre.
+  const { showOpenFilePicker } = window as Window & {
+    showOpenFilePicker?(options: { multiple: true }): Promise<FileHandle[]>;
+  };
+  let ownPicker = !touch && showOpenFilePicker !== undefined;
+  input.addEventListener('click', (event) => {
+    if (!ownPicker || !showOpenFilePicker) return;
+    event.preventDefault();
+    showOpenFilePicker
+      .call(window, { multiple: true })
+      .then(async (handles: FileHandle[]) =>
+        add(await Promise.all(handles.map((h) => h.getFile())), handles)
+      )
+      .catch((error: unknown) => {
+        // Cerrar el selector sin escoger nada no es un error.
+        if (error instanceof DOMException && error.name === 'AbortError')
+          return;
+        console.warn('No se pudo usar el selector del navegador:', error);
+        ownPicker = false;
+        input.click();
+      });
+  });
+
   // Se puede soltar el archivo en cualquier parte de la portada.
   let depth = 0;
   const hasFiles = (event: DragEvent) =>
@@ -261,7 +433,10 @@ export async function initHome(root: HTMLElement): Promise<void> {
     event.preventDefault();
     depth = 0;
     drop.classList.remove('is-over');
-    add([...(event.dataTransfer?.files ?? [])]);
+    add(
+      [...(event.dataTransfer?.files ?? [])],
+      droppedHandles(event.dataTransfer)
+    );
   });
 
   // La lista completa de herramientas también recibe el archivo cargado.
@@ -280,6 +455,11 @@ export async function initHome(root: HTMLElement): Promise<void> {
   });
 
   render();
+  void refreshRecent();
+  // Al volver con «Atrás», la portada puede salir como estaba antes.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) void refreshRecent();
+  });
   try {
     files = await takeFiles();
     if (files.length > 0) render();
@@ -292,10 +472,11 @@ export async function initHome(root: HTMLElement): Promise<void> {
   const { launchQueue } = window as Window & { launchQueue?: LaunchQueue };
   launchQueue?.setConsumer((launch) => {
     if (!launch.files?.length) return;
-    Promise.all(launch.files.map((handle) => handle.getFile()))
+    const handles = [...launch.files];
+    Promise.all(handles.map((handle) => handle.getFile()))
       .then((opened) => {
         files = [];
-        add(opened);
+        add(opened, handles);
       })
       .catch((error: unknown) =>
         console.warn('No se pudo abrir el archivo del equipo:', error)

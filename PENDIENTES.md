@@ -1,5 +1,36 @@
 # Pendientes
 
+## Dónde va el proyecto
+
+Al 28 de diciembre de 2026, sobre BentoPDF 2.8.12 (la última publicada en esa fecha). Lo que ya tiene:
+
+- Portada con las herramientas arriba por categoría; con un documento abierto, salen al lado desde la barra superior.
+- Todas las herramientas de BentoPDF ubicadas en las categorías propias.
+- Visor con buscar, copiar texto e imprimir.
+- Abre los PDF con doble clic cuando está instalada desde Chrome o Edge en el computador.
+- Icono propio con la etiqueta «PDF» e instalador para Windows en `extras/windows`.
+- Archivos recientes en la portada. En Chrome y Edge de computador abren la versión actual del archivo; donde el navegador no da ese acceso se guarda una copia, de hasta 60 MB, y la tarjeta dice «Copia».
+- Pie de página con autoría; la licencia, el código y BentoPDF quedan en «Licencia y código».
+
+No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
+
+## Comprobar en equipos reales
+
+- [ ] `instalar.cmd` en un Windows que no tenga la aplicación. Solo se ha probado simulando la instalación.
+- [ ] Mac: instalarla desde Chrome o Edge y ver qué icono muestran los archivos PDF.
+- [ ] Imprimir en una impresora de verdad. Solo se ha comprobado el PDF que se envía a imprimir.
+- [ ] Safari y celular: abrir, buscar, firmar, descargar y volver a abrir desde los recientes.
+- [ ] Resultado final de cada herramienta: se comprobó que 84 reciben el archivo abierto, no lo que entrega cada una.
+
+## Tener en cuenta al cambiar el código
+
+- `/motores/` solo existe en `dist/`: para probar OCR, compresión y edición hay que compilar y usar `npx vite preview`.
+- Si cambia un archivo que conserva su nombre, subir el sufijo `-np3` de `CACHE_VERSION` en `scripts/personal-postbuild.mjs`. Sin eso, los equipos siguen usando la copia guardada.
+- Para rediseñar el icono, usar otra carpeta en vez de `public/images/icono/`: Chrome solo lo renueva en las aplicaciones instaladas si cambia la dirección.
+- Chrome en Windows no les pone icono a los archivos de una aplicación web; por eso existe el instalador.
+- Pruebas: `npx vitest run --testTimeout=60000`. Con el equipo ocupado, `ui-text-i18n` puede pasarse del tiempo normal. En Windows, entrar a la carpeta con `C:` en mayúscula.
+- Al traer una versión de BentoPDF, Git puede preguntar por archivos que aquí se borraron (`.github`, `signatures`, `bentopdf-airgap-bundle` y documentos de colaboración): se dejan borrados.
+
 ## Medir la calidad frente a iLovePDF
 
 Objetivo: saber, con los mismos documentos, dónde Nuestro PDF queda igual, mejor o peor que [iLovePDF](https://www.ilovepdf.com/es) gratis. En cantidad de herramientas, límites y privacidad ya va adelante; falta comprobar la calidad de los resultados.

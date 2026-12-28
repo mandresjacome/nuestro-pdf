@@ -215,7 +215,7 @@ const EXTENSIONS: Record<string, FileKind> = {
   odp: 'powerpoint',
 };
 
-export function kindOf(file: File): FileKind | null {
+export function kindOf(file: Pick<File, 'name' | 'type'>): FileKind | null {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (EXTENSIONS[extension]) return EXTENSIONS[extension];
   if (file.type === 'application/pdf') return 'pdf';

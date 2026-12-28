@@ -1,6 +1,7 @@
 import { ACTIONS, isSpanish, labels, say } from './actions';
 import { currentPage, takeFiles } from './handoff';
 import { go, setPanelFiles } from './panel';
+import { droppedHandles, remember } from './recent';
 import { connectSignatures, initSignatures } from './signatures';
 
 export const DOWNLOADED_EVENT = 'nuestro-pdf:downloaded';
@@ -36,11 +37,16 @@ const PICKER = [
 /** Comparar y superponer piden el segundo archivo aparte. */
 const SECOND_PICKER = '#file-input-2, #overlay-file-input';
 
+/** Mientras se entrega un archivo que ya venía abierto. */
+let giving = false;
+
 function give(input: HTMLInputElement, files: File[]): void {
   const transfer = new DataTransfer();
   files.forEach((file) => transfer.items.add(file));
   input.files = transfer.files;
+  giving = true;
   input.dispatchEvent(new Event('change', { bubbles: true }));
+  giving = false;
 }
 
 async function receive(): Promise<void> {
@@ -119,14 +125,18 @@ function preselectOcrLanguage(): void {
   });
 }
 
-/** El panel lleva a la siguiente herramienta el archivo que está abierto. */
+/** El panel lleva a la siguiente herramienta el archivo que está abierto, y la
+    portada lo muestra en los recientes. */
 function followFiles(): void {
   document.addEventListener(
     'change',
     (event) => {
       const input = event.target as HTMLInputElement;
-      if (input.matches(PICKER) && input.files?.length) {
-        setPanelFiles([...input.files]);
+      if (!input.files?.length) return;
+      const files = [...input.files];
+      if (input.matches(PICKER)) setPanelFiles(files);
+      if (!giving && input.matches(`${PICKER}, ${SECOND_PICKER}`)) {
+        void remember(files);
       }
     },
     true
@@ -137,6 +147,7 @@ function followFiles(): void {
       const files = event.dataTransfer?.files;
       if (files?.length && (event.target as Element).closest('#drop-zone')) {
         setPanelFiles([...files]);
+        void remember([...files], droppedHandles(event.dataTransfer));
       }
     },
     true

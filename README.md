@@ -6,6 +6,7 @@
 
 - **Herramientas por categoría.** En el inicio salen arriba, en columnas; con un documento abierto, cada categoría de la barra superior muestra las suyas al lado.
 - **Visor de PDF.** Permite leer, buscar, copiar texto e imprimir. Instalada desde Chrome o Edge en el computador, se puede escoger como programa predeterminado para abrir los PDF.
+- **Archivos recientes.** El inicio muestra los últimos seis (tres en el celular). La lista queda solo en ese navegador y se puede borrar.
 - **El archivo pasa de una herramienta a otra** sin volver a cargarlo.
 - **Modo claro y oscuro.** Sigue al del equipo y se cambia con un botón.
 - **Computador y celular.** Se puede instalar como aplicación.
