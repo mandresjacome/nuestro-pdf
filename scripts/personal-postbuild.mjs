@@ -120,6 +120,12 @@ Object.assign(manifest, {
 });
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
+// BentoPDF le agrega el idioma a todos los enlaces, también al de esta descarga.
+fs.renameSync(
+  path.join(DIST, 'windows'),
+  path.join(DIST, config.language, 'windows')
+);
+
 // Los visores de firma y sellos no traen es-CO ni es-419 y caían en inglés.
 for (const viewer of ['pdfjs-viewer', 'pdfjs-annotation-viewer/web']) {
   const file = path.join(DIST, viewer, 'locale/locale.json');

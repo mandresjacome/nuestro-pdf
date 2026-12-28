@@ -311,10 +311,16 @@ export function initPanel(): void {
   });
   render();
 
-  const license = document.getElementById(
-    'np-license'
-  ) as HTMLDialogElement | null;
-  document
-    .getElementById('np-license-open')
-    ?.addEventListener('click', () => license?.showModal());
+  for (const id of ['np-license', 'np-icon']) {
+    const box = document.getElementById(id) as HTMLDialogElement | null;
+    document
+      .getElementById(`${id}-open`)
+      ?.addEventListener('click', () => box?.showModal());
+  }
+  // Solo Windows deja sin ícono los archivos de una aplicación web.
+  const iconOpen = document.getElementById('np-icon-open');
+  if (iconOpen) {
+    iconOpen.hidden =
+      currentPage() !== 'index' || !navigator.userAgent.includes('Windows');
+  }
 }

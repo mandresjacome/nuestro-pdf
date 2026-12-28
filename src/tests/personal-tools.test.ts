@@ -51,3 +51,15 @@ describe('herramientas por categoría', () => {
     expect(actionsFor([])).toBe(ACTIONS);
   });
 });
+
+describe('ícono de los PDF en Windows', () => {
+  it('es un archivo que cmd.exe puede leer y la portada lo ofrece', () => {
+    const file = 'windows/icono-nuestro-pdf.cmd';
+    const script = fs.readFileSync(path.resolve('public', file), 'utf8');
+    expect(script.startsWith('@echo off')).toBe(true);
+    expect(script).not.toMatch(/[^\r]\n/);
+    expect(
+      fs.readFileSync(path.resolve('src/partials/footer-simple.html'), 'utf8')
+    ).toContain(`href="/${file}"`);
+  });
+});

@@ -8,7 +8,7 @@ Al 28 de diciembre de 2026, sobre BentoPDF 2.8.12 (la última publicada en esa f
 - Todas las herramientas de BentoPDF ubicadas en las categorías propias.
 - Visor con buscar, copiar texto e imprimir.
 - Abre los PDF con doble clic cuando está instalada desde Chrome o Edge en el computador.
-- Icono propio con la etiqueta «PDF» e instalador para Windows en `extras/windows`.
+- Ícono propio con la etiqueta «PDF». En Windows, la portada ofrece un archivo que se lo pone a los PDF (`public/windows`).
 - Archivos recientes en la portada. En Chrome y Edge de computador abren la versión actual del archivo; donde el navegador no da ese acceso se guarda una copia, de hasta 60 MB, y la tarjeta dice «Copia».
 - Guardar en el archivo original, con pregunta antes de reemplazarlo. Funciona en Chrome y Edge de computador; en los demás se descarga una copia.
 - Pie de página con autoría; la licencia, el código y BentoPDF quedan en «Licencia y código».
@@ -17,8 +17,8 @@ No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
 
 ## Comprobar en equipos reales
 
-- [ ] `instalar.cmd` en un Windows que no tenga la aplicación. Solo se ha probado simulando la instalación.
-- [ ] Mac: instalarla desde Chrome o Edge y ver qué icono muestran los archivos PDF.
+- [ ] El archivo del ícono en un Windows distinto al de desarrollo, descargado desde la página.
+- [ ] Mac: instalarla desde Chrome o Edge y ver qué ícono muestran los archivos PDF.
 - [ ] Guardar en el original dentro de una carpeta de OneDrive o Google Drive, y abrirlo después en el otro equipo. En una carpeta normal de Windows ya se comprobó en Chrome.
 - [ ] Imprimir en una impresora de verdad. Solo se ha comprobado el PDF que se envía a imprimir.
 - [ ] Safari y celular: abrir, buscar, firmar, descargar y volver a abrir desde los recientes.
@@ -28,8 +28,8 @@ No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
 
 - `/motores/` solo existe en `dist/`: para probar OCR, compresión y edición hay que compilar y usar `npx vite preview`.
 - Si cambia un archivo que conserva su nombre, subir el sufijo `-np3` de `CACHE_VERSION` en `scripts/personal-postbuild.mjs`. Sin eso, los equipos siguen usando la copia guardada.
-- Para rediseñar el icono, usar otra carpeta en vez de `public/images/icono/`: Chrome solo lo renueva en las aplicaciones instaladas si cambia la dirección.
-- Chrome en Windows no les pone icono a los archivos de una aplicación web; por eso existe el instalador.
+- Para rediseñar el ícono, usar otra carpeta en vez de `public/images/icono/`: Chrome solo lo renueva en las aplicaciones instaladas si cambia la dirección.
+- Chrome en Windows no les pone ícono a los archivos de una aplicación web; por eso existe `public/windows`.
 - «Guardar en el original» solo sale en las herramientas de la lista `SAVEABLE` (`src/js/personal/save.ts`) y si no hay duda de cuál es el archivo. No sale con varios archivos abiertos, ni si dentro del visor se abrió otro PDF. «Agregar sellos» descarga por su cuenta y siempre deja una copia; «Reparar PDF» quedó por fuera a propósito, para no reemplazar un archivo dañado.
 - Algunas herramientas de BentoPDF, como «Rotar», pierden los campos, marcadores o adjuntos. Al reemplazar el original, la ventana lo avisa.
 - Pruebas: `npx vitest run --testTimeout=60000`. Con el equipo ocupado, `ui-text-i18n` puede pasarse del tiempo normal. En Windows, entrar a la carpeta con `C:` en mayúscula.

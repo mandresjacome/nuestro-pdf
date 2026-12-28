@@ -1411,12 +1411,12 @@ body.lp #tool-grid:not(.compact-mode) .tool-card h3 {
   gap: 18px;
   font-size: 14.5px;
 }
-#np-license-open {
+.np-foot-side > button {
   min-height: 40px;
   color: var(--np-ink-3);
   cursor: pointer;
 }
-#np-license-open:hover {
+.np-foot-side > button:hover {
   text-decoration: underline;
 }
 .np-dialog {
@@ -1438,6 +1438,14 @@ body.lp #tool-grid:not(.compact-mode) .tool-card h3 {
 }
 .np-dialog p {
   margin: 12px 0;
+}
+.np-dialog ol {
+  margin: 12px 0 20px;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.np-dialog li + li {
+  margin-top: 8px;
 }
 .np-save-warning {
   color: var(--np-red);

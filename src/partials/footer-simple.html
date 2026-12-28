@@ -4,6 +4,9 @@
     <a href="{{authorUrl}}" target="_blank" rel="noopener">{{author}}</a>
   </p>
   <div class="np-foot-side">
+    <button type="button" id="np-icon-open" data-en="Icon on Windows" hidden>
+      Ícono en Windows
+    </button>
     <button type="button" id="np-license-open" data-en="License and code">
       Licencia y código
     </button>
@@ -11,6 +14,42 @@
     <div id="simple-mode-lang-switcher"></div>
     {{/if}}
   </div>
+  <dialog id="np-icon" class="np-dialog" aria-labelledby="np-icon-title">
+    <h2 id="np-icon-title" data-en="Icon for your files">
+      Ícono para tus archivos
+    </h2>
+    <p
+      data-en="So that your PDF files show the {{brandName}} icon. You do it once on each Windows computer, with the app already installed."
+    >
+      Para que los archivos PDF muestren el ícono de {{brandName}}. Se hace una
+      vez en cada computador con Windows, con la aplicación ya instalada.
+    </p>
+    <ol>
+      <li>
+        <a
+          href="/windows/icono-nuestro-pdf.cmd"
+          download
+          data-en="Download this file"
+          >Descarga este archivo</a
+        >.
+      </li>
+      <li
+        data-en="Open it with a double click. If Windows shows a warning, choose “More info” and “Run anyway”."
+      >
+        Ábrelo con doble clic. Si Windows muestra un aviso, pulsa «Más
+        información» y «Ejecutar de todas formas».
+      </li>
+      <li
+        data-en="Right-click a PDF file, “Open with”, “Choose another app”, {{brandName}}, “Always”."
+      >
+        Clic derecho en un archivo PDF, «Abrir con», «Elegir otra aplicación»,
+        {{brandName}}, «Siempre».
+      </li>
+    </ol>
+    <form method="dialog">
+      <button class="np-btn" data-en="Close">Cerrar</button>
+    </form>
+  </dialog>
   <dialog id="np-license" class="np-dialog" aria-labelledby="np-license-title">
     <h2 id="np-license-title" data-en="License and source code">
       Licencia y código fuente

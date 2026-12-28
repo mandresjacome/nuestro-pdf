@@ -19,7 +19,8 @@
 
 Se abre [nuestro-pdf.pages.dev](https://nuestro-pdf.pages.dev/es/) y se instala desde el navegador.
 
-- **Windows:** descargar el proyecto (botón «Code», «Download ZIP»), descomprimirlo y abrir `instalar.cmd` en [`extras/windows`](extras/windows). Guía la instalación en Chrome o Edge y les pone el icono a los archivos PDF.
+- **Windows:** usar Chrome o Edge.
+- **Ícono de los archivos en Windows:** en el pie de la portada, «Ícono en Windows» descarga un archivo que se abre con doble clic, con la aplicación ya instalada. Después, clic derecho en un PDF, «Abrir con», «Elegir otra aplicación», Nuestro PDF y «Siempre». Para quitarlo: `icono-nuestro-pdf.cmd -Quitar`.
 - **Mac:** usar Chrome o Edge. Desde Safari también se puede instalar, pero no abre los PDF con doble clic.
 - **Celular:** en el menú del navegador, «Instalar aplicación» o «Agregar a inicio».
 
@@ -45,8 +46,8 @@ El nombre, el pie de página con su enlace y los idiomas están en [`personal.co
 | Portada, panel, vista del documento              | `src/js/personal/`                                              |
 | Herramientas de cada categoría                   | `src/js/personal/actions.ts` y `more-tools.ts`                  |
 | Guardar en el archivo original                   | `src/js/personal/save.ts` y `losses.ts`                         |
-| Icono de la aplicación                           | `public/images/icono/`                                          |
-| Instalador e icono de los archivos en Windows    | `extras/windows/`                                               |
+| Ícono de la aplicación                           | `public/images/icono/`                                          |
+| Ícono de los archivos en Windows                 | `public/windows/`                                               |
 | Colores y distribución                           | `src/css/personal.css`                                          |
 | Barra superior y pie de página                   | `src/partials/navbar-simple.html` y `footer-simple.html`        |
 | Tema claro y oscuro en las pantallas de BentoPDF | `scripts/vite-personal.mjs`                                     |
