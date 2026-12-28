@@ -29,7 +29,14 @@ No hay nada a medio hacer. Lo que sigue son comprobaciones e ideas en espera.
 - Para rediseñar el icono, usar otra carpeta en vez de `public/images/icono/`: Chrome solo lo renueva en las aplicaciones instaladas si cambia la dirección.
 - Chrome en Windows no les pone icono a los archivos de una aplicación web; por eso existe el instalador.
 - Pruebas: `npx vitest run --testTimeout=60000`. Con el equipo ocupado, `ui-text-i18n` puede pasarse del tiempo normal. En Windows, entrar a la carpeta con `C:` en mayúscula.
-- Al traer una versión de BentoPDF, Git puede preguntar por archivos que aquí se borraron (`.github`, `signatures`, `bentopdf-airgap-bundle` y documentos de colaboración): se dejan borrados.
+- Al traer una versión de BentoPDF, Git puede preguntar por archivos que aquí se borraron, y los nuevos de esas carpetas vuelven a aparecer: se dejan borrados. Después del `git merge`, este comando los quita todos:
+
+  ```bash
+  git rm -rf --ignore-unmatch -- docs ':!docs/.vitepress/i18n' chart api cloudflare .github signatures bentopdf-airgap-bundle tasks Dockerfile Dockerfile.nonroot 'docker-compose*.yml' .dockerignore .trivyignore entrypoint.sh nginx.conf 'nginx-*.sh' .env.example SIMPLE_MODE.md STATIC-HOSTING.md TRANSLATION.md CCLA.md ICLA.md CODE_OF_CONDUCT.md COMMERCIAL-LICENSE.md CONTRIBUTING.md RELEASE.md SECURITY.md scripts/prepare-airgap.sh scripts/update-partials.js scripts/check-translations.js scripts/build.js scripts/extract-docs-labels.mjs public/images/badge.svg public/images/bentopdf-tools.png public/images/favicon.png public/images/nvidia-inception.svg 'public/images/vultr-logo-*.svg' 'public/images/og-*.png'
+  ```
+
+- No borrar aunque parezcan sobrar: las páginas comerciales y `blog/` (los pide la compilación), `docs/.vitepress/i18n`, `vercel.json`, `serve.json`, `.htaccess` y los otros idiomas (los leen las pruebas).
+- Por lo borrado, no funcionan los comandos `docs:*`, `build:with-docs`, `build:production` ni `release` de `package.json`. Aquí no se usan.
 
 ## Medir la calidad frente a iLovePDF
 
